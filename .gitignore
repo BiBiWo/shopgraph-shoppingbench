@@ -1,0 +1,66 @@
+# ── 密钥 & 环境 ──
+.env
+
+# ── Python 虚拟环境 ──
+.venv/
+venv/
+env/
+
+# ── Python 编译缓存 ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+*.egg
+build/
+dist/
+
+# ── Benchmark 运行产物（traces / scorer / 报告） ──
+artifacts/
+
+# ── 派生数据：SFT / GRPO 训练集 ──
+data/sft-*/
+data/grpo-*/
+
+# ── 派生数据：release 快照 ──
+data/releases/
+
+# ── 派生数据：raw 合成输出 + 日志 ──
+data/raw-pilot-shop-voucher-v1/
+data/raw-shop-voucher-qwen-v1/
+data/taskbank-qwen-v1/
+data/retrieval-pool-v1/
+data/seeds/
+
+# ── 日志 ──
+*.log
+logs/
+
+# ── 诊断脚本（临时） ──
+scripts/
+
+# ── 工具缓存 ──
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.coverage
+htmlcov/
+
+# ── IDE / 编辑器 ──
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── 操作系统杂项 ──
+.DS_Store
+Thumbs.db
+
+# ── Jupyter ──
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Node（如果有前端） ──
+node_modules/

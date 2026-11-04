@@ -1,0 +1,20 @@
+{
+  "schema_version": "shopgraph-constraint-tasks-v1",
+  "task_type": "product",
+  "rows": 3,
+  "difficulty_counts": {
+    "easy": 1,
+    "hard": 1,
+    "medium": 1
+  },
+  "protected_product_ids": 1825,
+  "unique_product_ids": 3,
+  "seed": 42,
+  "retrieval_checked": true,
+  "search_pages": 1,
+  "search_requests": 4,
+  "retrieval_rejections": 1,
+  "path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/constraint-product-v1/retrieval-smoke.jsonl",
+  "sha256": "f1d5bcd80f0a7a8761b5035dcb453bb17dd638c87261a4e8befb9a787db1fd2d",
+  "metadata_path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/constraint-product-v1/retrieval-smoke.metadata.json"
+}

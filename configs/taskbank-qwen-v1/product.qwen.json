@@ -1,0 +1,9 @@
+{
+  "task": "product",
+  "total": 400,
+  "resume": true,
+  "synthesize_prompt_file": "/mnt/pool/wbr/code/ShoppingBench/src/agent/prompt/synthesize.md",
+  "documents_file": "/mnt/pool/wbr/code/ShoppingBench/resources/documents.jsonl",
+  "synthesize_file": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/taskbank-qwen-v1/product/raw.jsonl",
+  "model_config": {"model": "qwen", "temperature": 0.2, "top_p": 0.2, "max_tokens": 512}
+}

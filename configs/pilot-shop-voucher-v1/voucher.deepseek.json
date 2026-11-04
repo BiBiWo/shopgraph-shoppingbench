@@ -1,0 +1,14 @@
+{
+  "task": "voucher",
+  "total": 20,
+  "resume": true,
+  "synthesize_prompt_file": "/mnt/pool/wbr/code/ShoppingBench/src/agent/prompt/synthesize.md",
+  "documents_file": "/mnt/pool/wbr/code/ShoppingBench/resources/documents.jsonl",
+  "synthesize_file": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/raw-pilot-shop-voucher-v1/voucher/raw.jsonl",
+  "model_config": {
+    "model": "deepseek-chat",
+    "temperature": 0.2,
+    "top_p": 0.2,
+    "max_tokens": 512
+  }
+}

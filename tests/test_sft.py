@@ -1,0 +1,67 @@
+import json
+
+import pytest
+
+from shopgraph.sft import load_examples
+
+
+class FakeTokenizer:
+    def apply_chat_template(self, messages, *, tools, tokenize, add_generation_prompt):
+        assert tools and tokenize
+        ids = [1]
+        for message in messages:
+            ids += [2 if message["role"] == "user" else 3, len(str(message))]
+        if add_generation_prompt:
+            ids += [3]
+        return ids
+
+
+def test_action_only_labels_mask_context(tmp_path):
+    path = tmp_path / "train.jsonl"
+    row = {
+        "messages": [
+            {"role": "user", "content": "find it"},
+            {"role": "assistant", "content": "call"},
+        ],
+        "tools": [{"type": "function", "function": {"name": "find_product"}}],
+    }
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+    example = load_examples(FakeTokenizer(), path, max_length=20)[0]
+
+    assert example.labels[:-1] == [-100] * (len(example.labels) - 1)
+    assert example.labels[-1] != -100
+
+
+def test_rejects_when_no_action_fits(tmp_path):
+    path = tmp_path / "train.jsonl"
+    path.write_text(
+        json.dumps({"messages": [{"role": "user", "content": "q"}], "tools": [{}]}) + "\n"
+    )
+
+    with pytest.raises(ValueError, match="no assistant actions"):
+        load_examples(FakeTokenizer(), path, max_length=20)
+
+
+def test_allows_final_prompt_token_to_merge_with_assistant(tmp_path):
+    class MergedBoundaryTokenizer(FakeTokenizer):
+        def apply_chat_template(self, messages, *, tools, tokenize, add_generation_prompt):
+            return [1, 2, 3] if add_generation_prompt else [1, 2, 4, 5]
+
+    path = tmp_path / "train.jsonl"
+    path.write_text(
+        json.dumps(
+            {
+                "messages": [
+                    {"role": "user", "content": "find it"},
+                    {"role": "assistant", "content": "call"},
+                ],
+                "tools": [{"type": "function", "function": {"name": "find_product"}}],
+            }
+        )
+        + "\n"
+    )
+
+    example = load_examples(MergedBoundaryTokenizer(), path, max_length=20)[0]
+
+    assert example.labels == [-100, -100, 4, 5]
