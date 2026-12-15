@@ -2,7 +2,15 @@
 
 基于 LangGraph 的多轮购物 Agent，支持商品检索、同店选购和优惠券组合。
 
-[评测结果](#评测结果) · [运行示例](#运行示例) · [SFT 数据集](datasets/shopgraph-sft-v1/README.md) · [项目结构](#项目结构) · [快速开始](#快速开始)
+<p align="center">
+  <a href="#评测结果"><strong>评测结果</strong></a> &ensp;│&ensp;
+  <a href="#运行示例"><strong>运行示例</strong></a> &ensp;│&ensp;
+  <a href="datasets/shopgraph-sft-v1/README.md"><strong>SFT 数据集</strong></a> &ensp;│&ensp;
+  <a href="#项目结构"><strong>项目结构</strong></a> &ensp;│&ensp;
+  <a href="#快速开始"><strong>快速开始</strong></a>
+</p>
+
+---
 
 ## 项目简介
 
@@ -30,13 +38,16 @@
 
 ### 同一家店，能配齐两件商品吗？
 
-固定评测集中的 [Shop 第 66 题](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/data/synthesize_shop_test.jsonl#L66)（`official_shop_065`）要求在**同一家店**买到参加 LazFlash 闪购的黑色男士手链，以及售价 ₱23–198、包邮的蓝色父亲节花环。
+[Shop 第 66 题](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/data/synthesize_shop_test.jsonl#L66)（`official_shop_065`）要求在**同一家店**买齐两件商品。
+
+- **黑色男士手链**，需参加 LazFlash 限时闪购。
+- **蓝色父亲节礼品花环**，需包邮，价格在 23 至 198 菲律宾比索（₱）之间。
 
 | 模型阶段 | 实际推荐过程 | 结果 |
 | --- | --- | --- |
 | 原始指令模型 | 分别搜索两件商品，提交的商品来自两家店。收到同店校验提示后，又提交了相同的组合。 | 未通过同店校验 |
 | LoRA SFT 第 2 轮 | 用花环所在店铺的 `shop_id` 搜索手链，找到了符合要求的手链，最终却提交了同店的两条手链。 | 满足同店要求，缺少花环 |
-| 课程式 GRPO 第 5 轮 | 找到 ₱100 的包邮花环后，在该店搜到 ₱10 的闪购手链。一次查看两件商品的详情，随后一并推荐。 | **首次提交即通过全部约束** |
+| 课程式 GRPO 第 5 轮 | 找到 ₱100 的包邮花环后，在该店搜到参加闪购的 ₱10 黑色 8 号球串珠手链。核对两件商品的详情后，一并推荐。 | **首次提交即通过全部约束** |
 
 关键差别出现在查看详情时。SFT 和第 5 轮都搜到了正确的两件商品，但 SFT 只查看了三条手链。第 5 轮把手链和花环一起传给 `view_product_information`，两件商品的详情分别列出了黑色和蓝色选项。
 
