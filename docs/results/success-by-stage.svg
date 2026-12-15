@@ -63,7 +63,7 @@
       <path d="M910.5 307V174.87q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
     <text x="932.5" y="158.87" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">37.33%</text>
     <text x="834.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">强化学习</text>
-    <text x="834.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">课程式 GRPO 第 5 轮</text>
+    <text x="834.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">阶段式 GRPO 第 5 轮</text>
     </g>
   </g>
 </svg>
