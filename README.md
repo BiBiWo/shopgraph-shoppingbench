@@ -16,7 +16,7 @@
 
 本项目以 [ShoppingBench](https://github.com/yjwjy/ShoppingBench) 为基准，研究购物 Agent 如何根据用户对规格、店铺和预算的要求配齐商品。
 
-ShoppingBench 沙箱中的250万件商品来自阿里巴巴旗下的东南亚电商平台 [Lazada](https://www.alibabagroup.com/en-US/about-alibaba-businesses-1747704957009657856)。ShopGraph 通过沙箱的 [Flask 接口与 Lucene 索引](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/src/search_engine/server.py) 搜索商品、查看详情。遇到跨店或超预算等问题时，模型可根据校验器的反馈调整推荐。
+ShoppingBench项目沙箱中的250万件商品来自阿里巴巴旗下的东南亚电商平台 [Lazada](https://www.alibabagroup.com/en-US/about-alibaba-businesses-1747704957009657856)。ShopGraph 通过沙箱的 [Flask 接口与 Lucene 索引](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/src/search_engine/server.py) 搜索商品、查看详情。遇到跨店或超预算等问题时，模型可根据校验器的反馈调整推荐。
 
 | 任务 | 需要解决的问题 |
 | --- | --- |
