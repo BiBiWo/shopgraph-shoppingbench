@@ -105,9 +105,14 @@ flowchart LR
 
 ## 项目结构
 
+![ShopGraph 通过 HTTP GET 搜索商品、查询详情，ShoppingBench 返回 JSON。推荐由本地校验器核验，未通过时将原因反馈给模型。](docs/shopgraph-sandbox.svg)
+
+搜索和查看详情通过 HTTP 请求沙箱。提交推荐时，`recommend_product` 由 ShopGraph 在本地处理。通过购物篮校验后，评测器还会依据题目要求判断整单是否成功。
+
 | 目录或入口 | 用途 |
 | --- | --- |
 | [src/shopgraph/graph.py](src/shopgraph/graph.py) · [baseline.py](src/shopgraph/baseline.py) | LangGraph 执行流程和 ReAct 对照实现 |
+| [tools.py](src/shopgraph/tools.py) · [client.py](src/shopgraph/client.py) | 定义工具参数，将搜索和详情查询转换为 HTTP GET 请求 |
 | [harness.py](src/shopgraph/harness.py) · [verifier.py](src/shopgraph/verifier.py) | 跟踪搜索、查看和推荐记录，核对购物篮约束 |
 | [collection.py](src/shopgraph/collection.py) · [sft.py](src/shopgraph/sft.py) | 筛选教师轨迹、按轮次拆分监督样本、训练 LoRA |
 | [local_rollout.py](src/shopgraph/local_rollout.py) · [reward.py](src/shopgraph/reward.py) · [grpo/](src/shopgraph/grpo/) | 本地模型采样、规则评分和 GRPO 更新 |

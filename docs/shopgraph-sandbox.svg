@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="472" viewBox="0 0 1080 472" role="img" aria-labelledby="title desc">
+  <title id="title">ShopGraph 与 ShoppingBench 商品沙箱的交互</title>
+  <desc id="desc">Agent 通过 HTTP GET 请求搜索和详情接口，沙箱查询商品索引并返回 JSON。推荐在 ShopGraph 内部校验，未通过时将原因反馈给模型，通过后再按任务要求评分。</desc>
+  <defs>
+    <marker id="out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#7040C3"/>
+    </marker>
+    <marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#226A83"/>
+    </marker>
+    <style>
+      text { font-family: Inter, Arial, "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #29184B; text-anchor: middle; }
+      .name { font-size: 24px; font-weight: 700; text-anchor: start; }
+      .subtitle { font-size: 17px; text-anchor: end; fill: #625479; }
+      .heading { font-size: 21px; font-weight: 700; }
+      .note { font-size: 17px; fill: #514764; }
+      .code { font-family: "SFMono-Regular", Consolas, "DejaVu Sans Mono", monospace; font-size: 16px; fill: #6737AF; }
+      .api { fill: #205B73; font-size: 17px; }
+      .request, .response { fill: none; stroke-width: 2.5; }
+      .request { stroke: #7040C3; marker-end: url(#out); }
+      .response { stroke: #226A83; marker-end: url(#back); }
+      .send, .return { font-size: 16px; font-weight: 600; }
+      .send { fill: #6234AC; }
+      .return { fill: #205F77; }
+    </style>
+  </defs>
+  <rect width="1080" height="472" rx="18" fill="#FCFBFF"/>
+  <rect x="10" y="10" width="600" height="452" rx="18" fill="#F1EBFF" stroke="#DDD0F8"/>
+  <rect x="676" y="10" width="394" height="452" rx="18" fill="#EAF4FA" stroke="#CEE4F1"/>
+  <!-- Module boundaries -->
+  <g fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#7040C3" transform="translate(36 32)">
+      <path d="M7 7 20 13 7 21M5 10V18"/>
+      <circle cx="5" cy="5" r="4"/><circle cx="5" cy="23" r="4"/><circle cx="23" cy="14" r="4"/>
+    </g>
+    <g stroke="#226A83" transform="translate(701 32)">
+      <rect x="0" y="1" width="28" height="10" rx="3"/><rect x="0" y="17" width="28" height="10" rx="3"/>
+      <path d="M5 6H8M5 22H8"/>
+    </g>
+  </g>
+  <text x="77" y="54" class="name">ShopGraph</text>
+  <text x="584" y="53" class="subtitle">Agent 执行与校验</text>
+  <text x="741" y="54" class="name">ShoppingBench</text>
+  <text x="1045" y="53" class="subtitle">商品沙箱</text>
+  <g fill="#FFF" stroke="#D6C3F5" stroke-width="1.4">
+    <rect x="34" y="80" width="222" height="134" rx="13"/>
+    <rect x="364" y="80" width="222" height="134" rx="13"/>
+    <rect x="34" y="314" width="222" height="124" rx="13"/>
+    <rect x="364" y="314" width="222" height="124" rx="13"/>
+  </g>
+  <g fill="#FFF" stroke="#BBD9E9" stroke-width="1.4">
+    <rect x="700" y="80" width="346" height="134" rx="13"/>
+    <rect x="700" y="314" width="346" height="124" rx="13"/>
+  </g>
+  <!-- Agent and sandbox query path -->
+  <text x="145" y="119" class="heading">LangGraph 决策</text>
+  <text x="145" y="153" class="note">读取需求与工具反馈</text>
+  <text x="145" y="187" class="code">graph.py</text>
+  <text x="475" y="119" class="heading">工具调用与状态管理</text>
+  <text x="475" y="153" class="note">跟踪候选商品与查看记录</text>
+  <text x="475" y="187" class="code" style="font-size:14px">harness.py · client.py</text>
+  <text x="873" y="119" class="heading">Flask 商品服务</text>
+  <text x="873" y="153" class="code api">/find_product</text>
+  <text x="873" y="187" class="code api">/view_product_information</text>
+  <path d="M257 129H361" class="request"/>
+  <text x="310" y="117" class="send">搜索 / 详情</text>
+  <path d="M363 166H259" class="response"/>
+  <text x="310" y="192" class="return">商品信息</text>
+  <path d="M587 129H697" class="request"/>
+  <text x="643" y="117" class="send">HTTP GET</text>
+  <path d="M699 166H589" class="response"/>
+  <text x="643" y="192" class="return">JSON</text>
+  <path d="M756 215V311" class="request"/>
+  <text x="806" y="270" class="send">查询索引</text>
+  <path d="M990 313V217" class="response"/>
+  <text x="940" y="270" class="return">返回记录</text>
+  <text x="873" y="354" class="heading">Lucene 商品索引</text>
+  <text x="873" y="388" class="note">Lazada · 250 万余件商品</text>
+  <text x="873" y="415" class="note">价格、店铺、规格与服务信息</text>
+  <!-- Local recommendation and feedback loop -->
+  <path d="M49 215V311" class="request"/>
+  <text x="99" y="270" class="send">提交推荐</text>
+  <path d="M241 313V217" class="response"/>
+  <text x="191" y="270" class="return">返回原因</text>
+  <text x="145" y="351" class="heading">购物篮校验</text>
+  <text x="145" y="383" class="note">检查同店、预算等条件</text>
+  <text x="145" y="415" class="code">verifier.py</text>
+  <path d="M257 376H361" class="request"/>
+  <text x="310" y="362" class="send">校验通过</text>
+  <text x="475" y="351" class="heading">任务评分</text>
+  <text x="475" y="383" class="note">逐件匹配并核验整单</text>
+  <text x="475" y="415" class="code">reward.py</text>
+</svg>
