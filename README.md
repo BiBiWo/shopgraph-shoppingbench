@@ -1,13 +1,12 @@
 # ShopGraph for ShoppingBench
 
-用 LangGraph 搭建的多轮购物 Agent，支持商品检索、同店选购和优惠券组合。模型负责选商品，程序记录查过的商品、核对购物篮，并把不满足的约束反馈给模型。
+基于 LangGraph 的多轮购物 Agent，支持商品检索、同店选购和优惠券组合。
 
 [评测结果](#评测结果) · [运行示例](#运行示例) · [SFT 数据集](datasets/shopgraph-sft-v1/README.md) · [项目结构](#项目结构) · [快速开始](#快速开始)
 
 ## 项目简介
 
-
-ShopGraph 在 [ShoppingBench](https://github.com/yjwjy/ShoppingBench) 的商品目录与搜索服务上实现产品推荐，同店选购，优惠券抵扣三类购物任务。项目包含工具执行、推荐校验、教师轨迹筛选、LoRA 微调和 GRPO 训练代码。
+[ShoppingBench](https://github.com/yjwjy/ShoppingBench) 沙箱收录了超过 250 万件真实商品，包含店铺、价格、规格和配送信息。ShopGraph 通过沙箱的 [Flask 服务与 Lucene 索引](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/src/search_engine/server.py) 搜索商品、查看详情。提交推荐前，本地校验器会检查购物篮，并向模型反馈未满足的约束。
 
 | 任务 | 需要解决的问题 |
 | --- | --- |
@@ -19,7 +18,7 @@ ShopGraph 在 [ShoppingBench](https://github.com/yjwjy/ShoppingBench) 的商品�
 
 在 ShoppingBench 测试题中固定抽取 **150 题**，每类 50 题。三个阶段都使用 Qwen2.5-7B-Instruct，按本项目规则判断每次推荐是否成功。
 
-![三个阶段的任务成功率。Product 从 26% 到 48% 再到 52%，Shop 从 8% 到 22% 再到 34%，Voucher 从 12% 到 28% 再到 26%。](docs/results/success.svg)
+![按模型阶段分组的任务成功率。原始模型、LoRA SFT 和强化学习阶段的总成功率分别为 15.33%、32.67% 和 37.33%。](docs/results/success.svg)
 
 | 模型阶段 | Product | Shop | Voucher | 总成功率 |
 | --- | ---: | ---: | ---: | ---: |
