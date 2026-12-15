@@ -18,7 +18,7 @@
 
 在 ShoppingBench 测试题中固定抽取 **150 题**，每类 50 题。三个阶段都使用 Qwen2.5-7B-Instruct，按本项目规则判断每次推荐是否成功。
 
-![按模型阶段分组的任务成功率。原始模型、LoRA SFT 和强化学习阶段的总成功率分别为 15.33%、32.67% 和 37.33%。](docs/results/success.svg)
+![按模型阶段分组的任务成功率。原始模型、LoRA SFT 和强化学习阶段的总成功率分别为 15.33%、32.67% 和 37.33%。](docs/results/success-by-stage.svg)
 
 | 模型阶段 | Product | Shop | Voucher | 总成功率 |
 | --- | ---: | ---: | ---: | ---: |
@@ -77,7 +77,7 @@ flowchart LR
 | [harness.py](src/shopgraph/harness.py) · [verifier.py](src/shopgraph/verifier.py) | 跟踪搜索、查看和推荐记录，核对购物篮约束 |
 | [collection.py](src/shopgraph/collection.py) · [sft.py](src/shopgraph/sft.py) | 筛选教师轨迹、按轮次拆分监督样本、训练 LoRA |
 | [local_rollout.py](src/shopgraph/local_rollout.py) · [reward.py](src/shopgraph/reward.py) · [grpo/](src/shopgraph/grpo/) | 本地模型采样、规则评分和 GRPO 更新 |
-| [datasets/](datasets/shopgraph-sft-v1/) · [评测图表](docs/results/success.svg) | SFT 数据与三类任务的成功率对比 |
+| [datasets/](datasets/shopgraph-sft-v1/) · [评测图表](docs/results/success-by-stage.svg) | SFT 数据与三类任务的成功率对比 |
 | [configs/](configs/) · [tests/](tests/) | 任务配置与离线测试 |
 
 ## 快速开始
