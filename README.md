@@ -30,8 +30,6 @@ ShopGraph 在 [ShoppingBench](https://github.com/yjwjy/ShoppingBench) 的商品�
 
 ¹ 最后一组实验还包含教师补训和生成设置调整。三组均使用本地评分器，均无无效样本。结果只反映这批题上的表现，无法单独估计 GRPO 的贡献。
 
-逐题对照 SFT 和第 5 轮，**14 题由失败转为成功，7 题由成功转为失败**。其中 Shop 净增 6 题，Voucher 净减 1 题。[评测设置与局限](docs/results/README.md) · [逐题结果 CSV](docs/results/eval150.csv)
-
 ## 运行示例
 
 下面是[一条真实的 Voucher 教师轨迹](datasets/shopgraph-sft-v1/voucher-example.json)。用户要买蓝色婴儿车坐垫、2B 铅笔和可重复使用的冰袋。订单超过 ₱211 可减 ₱84，实付不能超过 ₱302。
@@ -70,7 +68,7 @@ flowchart LR
 
 [训练集](datasets/shopgraph-sft-v1/train.jsonl.gz) · [验证集](datasets/shopgraph-sft-v1/validation.jsonl.gz) · [数据格式、筛选与校验](datasets/shopgraph-sft-v1/README.md)
 
-**GRPO**　历史实验共采样 52 道不同任务，含失败题回流，共 60 组、240 条轨迹。组内奖励相同的 25 组被过滤，剩余 35 组用于计算相对优势。前两轮用商品属性与购物篮约束提供部分分，第 3–4 轮保留整组约束和成功信号，第 5 轮只看任务是否成功。[分轮记录](docs/results/README.md#训练记录)
+**GRPO**　历史实验共采样 52 道不同任务，含失败题回流，共 60 组、240 条轨迹。组内奖励相同的 25 组被过滤，剩余 35 组用于计算相对优势。前两轮用商品属性与购物篮约束提供部分分，第 3–4 轮保留整组约束和成功信号，第 5 轮只看任务是否成功。
 
 ## 项目结构
 
@@ -80,7 +78,7 @@ flowchart LR
 | [harness.py](src/shopgraph/harness.py) · [verifier.py](src/shopgraph/verifier.py) | 跟踪搜索、查看和推荐记录，核对购物篮约束 |
 | [collection.py](src/shopgraph/collection.py) · [sft.py](src/shopgraph/sft.py) | 筛选教师轨迹、按轮次拆分监督样本、训练 LoRA |
 | [local_rollout.py](src/shopgraph/local_rollout.py) · [reward.py](src/shopgraph/reward.py) · [grpo/](src/shopgraph/grpo/) | 本地模型采样、规则评分和 GRPO 更新 |
-| [datasets/](datasets/shopgraph-sft-v1/) · [docs/results/](docs/results/) | SFT 数据、评测结果和统计口径 |
+| [datasets/](datasets/shopgraph-sft-v1/) · [评测图表](docs/results/success.svg) | SFT 数据与三类任务的成功率对比 |
 | [configs/](configs/) · [tests/](tests/) | 任务配置与离线测试 |
 
 ## 快速开始
