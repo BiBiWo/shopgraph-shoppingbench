@@ -55,6 +55,10 @@ flowchart LR
 
 ## 数据与训练
 
+**任务构建**　1,164 道训练题中，901 道沿用 [ShoppingBench 官方任务合成模块](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/src/agent/run_synthesize.py)，从商品目录抽取结构化约束，再调用 LLM 生成题面。其余 263 道 Product 题由本地模板生成，其中 182 道按约束数量分为 Easy、Medium、Hard 三档。
+
+**轨迹采集**　ShopGraph 检查训练题与测试题的题面和目标商品是否重叠，再调用多个教师模型执行购物任务，对部分失败题进行补采。
+
 **SFT**　按题面去重后，每题保留一条成功教师轨迹，优先选择重复调用少、轮数短的候选。训练时以历史消息和工具返回为上下文，只监督当前 assistant 输出。
 
 | 任务 | 训练轨迹 | 候选监督轮次 | 验证轨迹 |
