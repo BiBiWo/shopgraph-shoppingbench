@@ -4,13 +4,10 @@
 
 <p align="center">
   <a href="#系统架构"><strong>系统架构</strong></a> &ensp;│&ensp;
-  <a href="#评测结果"><strong>评测结果</strong></a> &ensp;│&ensp;
-  <a href="#运行示例"><strong>运行示例</strong></a> &ensp;│&ensp;
+  <a href="#实验结果"><strong>实验结果</strong></a> &ensp;│&ensp;
   <a href="#数据与训练"><strong>数据与训练</strong></a> &ensp;│&ensp;
-  <a href="datasets/shopgraph-sft-v1/README.md"><strong>SFT 数据集</strong></a> &ensp;│&ensp;
-  <a href="#项目结构"><strong>项目结构</strong></a> &ensp;│&ensp;
   <a href="#快速开始"><strong>快速开始</strong></a> &ensp;│&ensp;
-  <a href="#下一步工作"><strong>Future Work</strong></a>
+  <a href="#后续工作"><strong>后续工作</strong></a>
 </p>
 
 ---
@@ -35,7 +32,9 @@ ShoppingBench项目沙箱中的250万件商品来自阿里巴巴旗下的东南�
 
 搜索和查看详情通过 HTTP 请求沙箱。提交推荐时，`recommend_product` 由 ShopGraph 在本地处理。通过购物篮校验后，评测器还会依据题目要求判断整单是否成功。
 
-## 评测结果
+<a name="评测结果"></a>
+
+## 实验结果
 
 在 ShoppingBench 测试题中固定抽取 **150 题**，每类 50 题。三个阶段都使用 Qwen2.5-7B-Instruct，按本项目规则判断每次推荐是否成功。
 
@@ -47,9 +46,9 @@ ShoppingBench项目沙箱中的250万件商品来自阿里巴巴旗下的东南�
 | LoRA SFT | 24/50 | 11/50 | **14/50** | 49/150 · 32.67% |
 | 阶段式 GRPO | **26/50** | **17/50** | 13/50 | **56/150 · 37.33%** |
 
-## 运行示例
+### 运行示例
 
-### 同一家店，能配齐两件商品吗？
+**同一家店，能配齐两件商品吗？**
 
 [Shop 第 66 题](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/data/synthesize_shop_test.jsonl#L66)（`official_shop_065`）要求在**同一家店**买齐两件商品。
 
@@ -89,7 +88,7 @@ flowchart LR
 | Voucher | 350 | 1,399 | 7 |
 | **合计** | **1,164** | **4,256** | **47** |
 
-[训练集](datasets/shopgraph-sft-v1/train.jsonl.gz) · [验证集](datasets/shopgraph-sft-v1/validation.jsonl.gz) · [数据格式、筛选与校验](datasets/shopgraph-sft-v1/README.md)
+[SFT 数据集说明](datasets/shopgraph-sft-v1/README.md) · [训练集](datasets/shopgraph-sft-v1/train.jsonl.gz) · [验证集](datasets/shopgraph-sft-v1/validation.jsonl.gz)
 
 ### 阶段式 GRPO
 
@@ -107,7 +106,9 @@ flowchart LR
 - **困难题回流**　同题 4 条轨迹中至少 3 条失败时，将该题纳入回流候选池。除首批外，每批选取 10 道新题和 2 道困难题，用当前策略重新采样。
 - **教师补训**　在 SUM 与 MACRO 阶段之间，将 7 道困难题的教师成功轨迹与 34 道历史题的示范混合，拆分为 154 个监督样本。完成补充 SFT 后继续 GRPO 训练。
 
-## 项目结构
+## 快速开始
+
+### 项目结构
 
 | 目录或入口 | 用途 |
 | --- | --- |
@@ -118,8 +119,6 @@ flowchart LR
 | [local_rollout.py](src/shopgraph/local_rollout.py) · [reward.py](src/shopgraph/reward.py) · [grpo/](src/shopgraph/grpo/) | 本地模型采样、规则评分和 GRPO 更新 |
 | [datasets/](datasets/shopgraph-sft-v1/) · [评测图表](docs/results/success-by-stage.svg) | SFT 数据与三类任务的成功率对比 |
 | [configs/](configs/) · [tests/](tests/) | 任务配置与离线测试 |
-
-## 快速开始
 
 ### 1. 离线运行
 
@@ -200,7 +199,9 @@ done
 - [任务构造与教师采集](docs/DATA_COLLECTION_OFFICIAL_PARITY.md)
 - [本地采样与 GRPO](docs/PHASE_2_REWARD_GRPO.md)
 
-## 下一步工作
+<a name="下一步工作"></a>
+
+## 后续工作
 
 在[同店选购示例](#运行示例)中，两个模型都搜到了手链和花环。**如果只改变查看详情时选中的商品，模型配齐整单的概率会提高多少？** 当前阶段式 GRPO 为整条轨迹计算一个相对优势，很难单独回答这个问题。以下是计划验证的三个方向，尚未计入上文结果。
 
