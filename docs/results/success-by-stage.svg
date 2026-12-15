@@ -39,7 +39,7 @@
       <path d="M300.5 307V256.27q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
     <text x="322.5" y="240.27" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">15.33%</text>
     <text x="224.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">原始模型</text>
-    <text x="224.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">Qwen2.5-7B-Instruct</text>
+    <text x="224.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 23 / 150 题</text>
     </g>
     <g id="lora">
       <path d="M411.5 307V135.4q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
@@ -51,7 +51,7 @@
       <path d="M605.5 307V192.13q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
     <text x="627.5" y="176.13" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">32.67%</text>
     <text x="529.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">LoRA SFT</text>
-    <text x="529.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">第 2 轮</text>
+    <text x="529.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 49 / 150 题</text>
     </g>
     <g id="grpo">
       <path d="M716.5 307V120.6q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
@@ -62,8 +62,8 @@
     <text x="860.5" y="200.8" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">26%</text>
       <path d="M910.5 307V174.87q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
     <text x="932.5" y="158.87" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">37.33%</text>
-    <text x="834.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">强化学习</text>
-    <text x="834.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">阶段式 GRPO 第 5 轮</text>
+    <text x="834.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">阶段式 GRPO</text>
+    <text x="834.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 56 / 150 题</text>
     </g>
   </g>
 </svg>
