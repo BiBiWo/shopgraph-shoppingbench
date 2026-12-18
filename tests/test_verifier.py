@@ -1,4 +1,4 @@
-from shopgraph.domain import Candidate, IntentSpec, VoucherSpec
+from shopgraph.domain import Candidate, IntentSpec, ProductRequirement, VoucherSpec
 from shopgraph.verifier import verify_selection
 
 
@@ -33,5 +33,43 @@ def test_verifier_rejects_uninspected_cross_shop_products():
     }
     result = verify_selection(["p1", "p2"], intent, candidates)
     assert not result.valid
+    assert result.semantic_requirements_checked == 0
     assert any("same shop" in error for error in result.errors)
     assert any("inspect" in error for error in result.errors)
+
+
+def test_verifier_checks_query_derived_product_evidence_without_gold_labels():
+    intent = IntentSpec(
+        task_type="product",
+        requested_count=1,
+        product_requirements=[
+            ProductRequirement(
+                required_terms=["running shoe", "Nike"],
+                attributes={"color": ["red"]},
+                sku_options=[{"size": "42"}],
+                required_services=["freeShipping"],
+                max_price_exclusive=100,
+            )
+        ],
+    )
+    wrong = Candidate(
+        product_id="p1",
+        title="Blue beach sandal",
+        price=120,
+        service=[],
+        inspected=True,
+        details={
+            "attributes": {"color": ["blue"]},
+            "sku_options": {"1": {"size": "41"}},
+        },
+    )
+
+    result = verify_selection(["p1"], intent, {"p1": wrong})
+
+    assert not result.valid
+    assert result.semantic_requirements_checked == 1
+    assert any("lacks required evidence" in error for error in result.errors)
+    assert any("attribute 'color'" in error for error in result.errors)
+    assert any("no matching SKU" in error for error in result.errors)
+    assert any("freeShipping" in error for error in result.errors)
+    assert any("must be below" in error for error in result.errors)

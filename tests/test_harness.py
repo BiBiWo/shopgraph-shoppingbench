@@ -15,7 +15,7 @@ from shopgraph.harness import (
 from shopgraph.tools import build_tools
 
 
-def test_action_guard_blocks_details_outside_latest_search():
+def test_action_guard_blocks_details_never_seen_in_search():
     requests = []
 
     def handler(request):
@@ -30,14 +30,20 @@ def test_action_guard_blocks_details_outside_latest_search():
         )
 
     assert payload["action_guard_rejected"] is True
-    assert payload["reason"].startswith("product_not_in_latest_search")
+    assert payload["reason"].startswith("product_not_discovered_by_search")
     assert requests == []
 
 
+def test_action_guard_allows_details_from_an_earlier_search_page():
+    session = ShoppingSession(task_id="t1", query="q")
+    session.record_search([{"product_id": "old"}], {})
+    session.record_search([{"product_id": "new"}], {})
+
+    assert session.guard("view_product_information", {"product_ids": "old"}) is None
+
+
 def test_observation_projection_preserves_product_ids():
-    payload = [
-        {"product_id": "p1", "title": "x" * 20_000, "description": "y" * 20_000}
-    ]
+    payload = [{"product_id": "p1", "title": "x" * 20_000, "description": "y" * 20_000}]
     visible, metadata = project_observation("find_product", payload)
     assert visible[0]["product_id"] == "p1"
     assert metadata["truncated"] is True

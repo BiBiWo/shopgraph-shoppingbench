@@ -14,7 +14,7 @@
   "search_pages": 1,
   "search_requests": 16,
   "retrieval_rejections": 26,
-  "path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/constraint-product-v2/smoke-batch-9.jsonl",
+  "path": "data/constraint-product-v2/smoke-batch-9.jsonl",
   "sha256": "05475f8c978e29a7051edfbe1480d9b3eabeab7103863fad3a1e1263705f592a",
-  "metadata_path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/constraint-product-v2/smoke-batch-9.metadata.json"
+  "metadata_path": "data/constraint-product-v2/smoke-batch-9.metadata.json"
 }

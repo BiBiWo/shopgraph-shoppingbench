@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections import Counter
 from collections.abc import Callable
 from functools import lru_cache
@@ -7,11 +8,13 @@ from functools import lru_cache
 from pydantic import BaseModel, Field
 
 TitleSimilarity = Callable[[str, str], float]
+SCORING_VERSION = "shopgraph-reward-v2-cardinality"
 
 
 class RewardResult(BaseModel):
     """Auditable per-trajectory reward; invalid infrastructure samples are never trained."""
 
+    scoring_version: str = SCORING_VERSION
     reward: float
     reward_valid: bool
     success: bool
@@ -38,7 +41,9 @@ def _sentence_model():
         raise RuntimeError(
             "alternative-product title scoring requires the 'evaluation' dependencies"
         ) from exc
-    return SentenceTransformer("Qwen/Qwen3-Embedding-0.6B")
+    model_name = os.environ.get("SHOPGRAPH_EMBEDDING_MODEL", "Qwen/Qwen3-Embedding-0.6B")
+    device = os.environ.get("SHOPGRAPH_EMBEDDING_DEVICE", "cpu")
+    return SentenceTransformer(model_name, device=device)
 
 
 def _official_title_similarity(left: str, right: str) -> float:
@@ -81,8 +86,12 @@ def official_rule_score(
             total += 1
             totals["price"] += 1
             matched = price is not None and (
-                mode == "less than" and upper is not None and price <= float(upper)
-                or mode == "greater than" and lower is not None and price >= float(lower)
+                mode == "less than"
+                and upper is not None
+                and price <= float(upper)
+                or mode == "greater than"
+                and lower is not None
+                and price >= float(lower)
                 or mode == "between"
                 and lower is not None
                 and upper is not None
@@ -133,14 +142,29 @@ def official_rule_score(
 
 
 def _viewed_products(trace: dict) -> dict[str, dict]:
-    products = {}
+    """Return inspected products, retaining shop metadata from search results.
+
+    ShoppingBench's detail endpoint does not consistently repeat ``shop_id``.
+    A Shop/Voucher scorer nevertheless needs that field to check a same-shop
+    constraint, so combine the prior search observation with the later detail
+    observation rather than treating an omitted detail field as an empty shop.
+    """
+    observed: dict[str, dict] = {}
+    products: dict[str, dict] = {}
     for action in trace.get("actions") or []:
+        if action.get("tool") == "find_product":
+            result = action.get("result")
+            for product in result if isinstance(result, list) else []:
+                if isinstance(product, dict) and product.get("product_id") is not None:
+                    observed[str(product["product_id"])] = dict(product)
+            continue
         if action.get("tool") != "view_product_information":
             continue
         result = action.get("result")
         for product in result if isinstance(result, list) else []:
             if isinstance(product, dict) and product.get("product_id") is not None:
-                products[str(product["product_id"])] = product
+                product_id = str(product["product_id"])
+                products[product_id] = {**observed.get(product_id, {}), **product}
     return products
 
 
@@ -149,6 +173,8 @@ def _constraint_success(
     benchmark_row: dict,
     task_type: str,
     title_similarity: TitleSimilarity | None,
+    *,
+    order_independent: bool = False,
 ) -> tuple[bool, float, list[str]]:
     if task_type == "web":
         return False, 0.0, ["web_reward_not_implemented"]
@@ -160,6 +186,10 @@ def _constraint_success(
     needed = 1 if task_type == "product" else len(rewards)
     if len(selected) < needed:
         return False, 0.0, ["not_enough_selected_products"]
+    if len(selected) > needed:
+        return False, 0.0, ["too_many_selected_products"]
+    if len(set(selected)) != len(selected):
+        return False, 0.0, ["duplicate_selected_products"]
     expected = gold_product_ids(benchmark_row)
     if task_type == "product" and expected and selected[0] == expected[0]:
         return True, 1.0, []
@@ -168,53 +198,76 @@ def _constraint_success(
     if any(product is None for product in selected_products):
         return False, 0.0, ["selected_product_not_inspected"]
     concrete = [product for product in selected_products if product is not None]
-    scores = [
-        official_rule_score(product, reward, title_similarity=title_similarity)[0]
-        for product, reward in zip(concrete, rewards)
-    ]
-    rule_score = sum(scores) / len(rewards)
+    # Exact gold selections do not need an embedding-model title comparison.
+    # We still validate Shop/Voucher constraints from the observed product data
+    # below, rather than blindly trusting the gold IDs.
+    exact_selection = len(expected) >= needed and selected[:needed] == expected[:needed]
+    if order_independent:
+        from .grpo.matching import aligned_scores
+
+        scores = aligned_scores(concrete, rewards, title_similarity)
+        rule_score = sum(scores) / len(rewards)
+    elif exact_selection:
+        rule_score = 1.0
+    else:
+        scores = [
+            official_rule_score(product, reward, title_similarity=title_similarity)[0]
+            for product, reward in zip(concrete, rewards)
+        ]
+        rule_score = sum(scores) / len(rewards)
     if rule_score < 1.0:
         return False, rule_score, ["constraints_not_met"]
     if task_type == "product":
         return True, rule_score, []
 
+    passed, reasons = basket_constraint_success(concrete, benchmark_row, task_type)
+    return passed, rule_score, reasons
+
+
+def basket_constraint_success(
+    concrete: list[dict], benchmark_row: dict, task_type: str
+) -> tuple[bool, list[str]]:
     shops = {str(product.get("shop_id") or "") for product in concrete}
     if task_type == "shop":
-        return (True, rule_score, []) if "" not in shops and len(shops) == 1 else (
-            False,
-            rule_score,
-            ["shop_constraint_not_met"],
+        return (
+            (True, [])
+            if "" not in shops and len(shops) == 1
+            else (
+                False,
+                ["shop_constraint_not_met"],
+            )
         )
     if task_type != "voucher":
-        return False, rule_score, ["unsupported_task_type"]
+        return False, ["unsupported_task_type"]
 
     voucher = benchmark_row.get("voucher")
     if not isinstance(voucher, dict):
-        return False, rule_score, ["missing_voucher"]
+        return False, ["missing_voucher"]
     try:
         total = sum(float(product["price"]) for product in concrete)
         budget = float(voucher["budget"])
         if total <= budget:
-            return True, rule_score, []
+            return True, []
         if voucher.get("voucher_type") == "shop" and ("" in shops or len(shops) != 1):
-            return False, rule_score, ["shop_voucher_crosses_shops"]
+            return False, ["shop_voucher_crosses_shops"]
         if total < float(voucher["threshold"]):
-            return False, rule_score, ["voucher_threshold_not_met"]
+            return False, ["voucher_threshold_not_met"]
         if voucher.get("discount_type") == "fixed":
             total -= float(voucher["face_value"])
         elif voucher.get("discount_type") == "percentage":
-            total = max(
-                total * (1 - float(voucher["discount"])), total - float(voucher["cap"])
-            )
+            total = max(total * (1 - float(voucher["discount"])), total - float(voucher["cap"]))
         else:
-            return False, rule_score, ["unknown_discount_type"]
-        return (True, rule_score, []) if total <= budget else (
-            False,
-            rule_score,
-            ["voucher_budget_not_met"],
+            return False, ["unknown_discount_type"]
+        return (
+            (True, [])
+            if total <= budget
+            else (
+                False,
+                ["voucher_budget_not_met"],
+            )
         )
     except (KeyError, TypeError, ValueError):
-        return False, rule_score, ["invalid_voucher_data"]
+        return False, ["invalid_voucher_data"]
 
 
 def score_trace(
@@ -223,10 +276,11 @@ def score_trace(
     task_type: str | None = None,
     *,
     title_similarity: TitleSimilarity | None = None,
+    order_independent: bool = False,
 ) -> RewardResult:
     """Score Product/Shop/Voucher like ShoppingBench while retaining shaping diagnostics."""
 
-    if trace.get("error") or trace.get("status") == "error":
+    if trace.get("error") or trace.get("infrastructure_invalid") or trace.get("status") == "error":
         return RewardResult(
             reward=0.0,
             reward_valid=False,
@@ -236,7 +290,8 @@ def score_trace(
         )
     actions = trace.get("actions") or []
     if any(
-        isinstance(action.get("result"), dict) and action["result"].get("error")
+        isinstance(action.get("result"), dict)
+        and (action["result"].get("error") or action["result"].get("infrastructure_error"))
         for action in actions
     ):
         return RewardResult(
@@ -250,10 +305,14 @@ def score_trace(
     resolved_task_type = str(task_type or benchmark_row.get("task_type") or "product")
     expected = gold_product_ids(benchmark_row)
     selected = [str(value) for value in trace.get("selected_product_ids") or []]
-    exact_gt = bool(expected) and selected[: len(expected)] == expected
+    exact_gt = bool(expected) and selected == expected
     try:
         success, rule_score, task_reasons = _constraint_success(
-            trace, benchmark_row, resolved_task_type, title_similarity
+            trace,
+            benchmark_row,
+            resolved_task_type,
+            title_similarity,
+            order_independent=order_independent,
         )
     except RuntimeError as exc:
         return RewardResult(
@@ -271,10 +330,7 @@ def score_trace(
     verified = trace.get("verifier_passed") is True
     protocol_errors = sum(
         action.get("tool") == "invalid_tool_call"
-        or (
-            isinstance(action.get("result"), dict)
-            and "model_protocol_error" in action["result"]
-        )
+        or (isinstance(action.get("result"), dict) and "model_protocol_error" in action["result"])
         for action in actions
     )
     repeats = int(trace.get("repeat_count", 0))
@@ -305,6 +361,7 @@ def score_trace(
     if protocol_errors:
         reasons.append("invalid_tool_call")
     return RewardResult(
+        scoring_version=("shopgraph-reward-v3-matching" if order_independent else SCORING_VERSION),
         reward=reward,
         reward_valid=True,
         success=success,

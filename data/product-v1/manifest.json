@@ -4,7 +4,7 @@
     "evaluation": {
       "role": "evaluation",
       "task_type": "product",
-      "path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/product-v1/evaluation.jsonl",
+      "path": "data/product-v1/evaluation.jsonl",
       "rows": 100,
       "sha256": "7cad3bcb1babf81a78727a6b534e055c3a2868138f39daa6ca21a2f763193cdc",
       "task_ids": [
@@ -113,7 +113,7 @@
     "train": {
       "role": "train",
       "task_type": "product",
-      "path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/product-v1/train.jsonl",
+      "path": "data/product-v1/train.jsonl",
       "rows": 500,
       "sha256": "1744f4607788f0611c07209d018106896b92d6d7e400ab481dcdcd5fbda0114a",
       "task_ids": [
@@ -622,7 +622,7 @@
     "validation": {
       "role": "validation",
       "task_type": "product",
-      "path": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/product-v1/validation.jsonl",
+      "path": "data/product-v1/validation.jsonl",
       "rows": 50,
       "sha256": "c042f7ae8be4bb3d2826f70eea34e58ef3cc2dd4978f9f023fb75f530ef0ab75",
       "task_ids": [

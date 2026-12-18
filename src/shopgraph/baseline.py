@@ -72,9 +72,7 @@ def normalize_react_result(
         ).hexdigest()
         repeat_count += int(signature in signatures)
         signatures.add(signature)
-        guard_rejected = bool(
-            isinstance(payload, dict) and payload.get("action_guard_rejected")
-        )
+        guard_rejected = bool(isinstance(payload, dict) and payload.get("action_guard_rejected"))
         actions.append(
             {
                 "tool": name,
@@ -136,8 +134,10 @@ def normalize_react_result(
         "official_success": None,
         "status": status,
         "termination_reason": (
-            "recursion_limit" if recursion_exhausted
-            else "recommended_without_verifier" if selected_product_ids
+            "recursion_limit"
+            if recursion_exhausted
+            else "recommended_without_verifier"
+            if selected_product_ids
             else "assistant_finished_without_terminal"
         ),
         "infrastructure_invalid": False,
@@ -152,7 +152,11 @@ class ReactBaseline:
     max_steps: int = 30
 
     def invoke(
-        self, query: str, task_type: TaskType = "product", task_id: str | None = None
+        self,
+        query: str,
+        task_type: TaskType = "product",
+        task_id: str | None = None,
+        requested_count: int | None = None,
     ) -> dict:
         resolved_task_id = task_id or stable_task_id(query, task_type)
         session = ShoppingSession(task_id=resolved_task_id, query=query)

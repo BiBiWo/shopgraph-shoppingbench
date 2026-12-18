@@ -1,6 +1,6 @@
 # 数据构造与 ShoppingBench 官方流程对照
 
-本文档描述当前代码状态。“实现”表示已有可运行入口和测试，不表示只有预留接口。
+任务构造依赖 ShoppingBench 的商品目录和搜索服务。执行协议见 [工具调用与校验](HARNESS_V2.md)，强化学习流程见 [阶段式 GRPO](GRPO.md)。
 
 ## 当前完整流程
 
@@ -73,13 +73,11 @@ ShoppingBench 商品目录
 - Product、Shop、Voucher 分类型确定性 reward。
 - 替代商品只要满足全部官方约束即可成功，不再强制命中合成时的商品 ID。
 
-## 尚未实现或不应宣称已实现
+## 适用范围
 
-1. **官方 raw synthesis 本身仍不可恢复。** `harden-synthesis` 能恢复后处理，但官方脚本在 raw 生成阶段仍覆盖输出。正式大批量生成前需要逐条 append 的生成 runner。
-2. **Web reward 尚未实现。** 当前没有可靠的网页事实、引用来源和回答正确性评分，因此 Web 轨迹不会作为已验证成功样本使用。
-3. **Shop/Voucher 尚未规模化采集。** 目前有生成后校验和 reward，仍需 pilot 检查接受率和平均步数。
-4. **本项目 rollout 尚未并发。** 当前串行子进程隔离优先保证学校 API 断联时可恢复。
-5. **没有修补官方 Web 合成函数本身的参数错误。** 官方 `synthesize_web` 调用 sampling 函数时缺少必需参数；由于 Web reward 未完成，没有复制半可用实现。
+- Product、Shop、Voucher 均支持构造与评分。Web 仅做部分输入校验，不能据此计算完整任务成功率。
+- 重启后处理可使用 `--resume`。上游原始题目生成与后处理使用独立的输出文件，重新运行上游前需确认输出位置。
+- 常规评分按需求顺序匹配。阶段式 GRPO 另算一份商品与需求一对一匹配的得分，保留原始评分供核对。
 
 ## Rule Score 与官方的一致性
 
@@ -105,10 +103,10 @@ pip install -e '.[evaluation]'
 ```bash
 .venv/bin/shopgraph harden-synthesis \
   --raw /path/to/official_raw.jsonl \
-  --output-dir data/synthesis-product-v1 \
+  --output-dir output/synthesis-product-v1 \
   --task-type product \
   --generator-model deepseek-chat \
-  --base-url http://127.0.0.1:5632 \
+  --base-url http://127.0.0.1:5631 \
   --protected-dataset /path/to/ShoppingBench/product_test.jsonl \
   --resume
 ```

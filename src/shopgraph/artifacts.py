@@ -32,6 +32,7 @@ def trace_record(state: dict) -> dict:
         "query": state.get("query"),
         "task_type": state.get("task_type"),
         "intent": state.get("intent"),
+        "system_prompt": state.get("system_prompt"),
         "status": state.get("status"),
         "selected_product_ids": state.get("selected_product_ids", []),
         "verification": state.get("verification"),
@@ -46,6 +47,7 @@ def trace_record(state: dict) -> dict:
         "step_count": state.get("step_count", 0),
         "repeat_count": state.get("repeat_count", 0),
         "actions": state.get("actions", []),
+        "tool_call_batches": state.get("tool_call_batches", []),
         "messages": [_message_dict(message) for message in state.get("messages", [])],
         "context": state.get("context", {}),
         "harness": state.get("harness") or harness_metadata(),
@@ -61,9 +63,7 @@ def canonical_trajectory(trace: dict) -> dict:
         events.append(
             {
                 "event_id": f"e{index + 1:04d}",
-                "event_type": (
-                    "guard_rejection" if action.get("guard_rejected") else "tool_step"
-                ),
+                "event_type": ("guard_rejection" if action.get("guard_rejected") else "tool_step"),
                 "tool": action.get("tool"),
                 "arguments": action.get("args") or {},
                 "actor_visible_observation": action.get("result"),

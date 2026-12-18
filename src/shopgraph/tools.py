@@ -93,8 +93,12 @@ def build_tools(
     ) -> str:
         """Search up to ten ShoppingBench products. Pages range from 1 to 5."""
         arguments = {
-            "q": q, "page": page, "shop_id": shop_id, "price": price,
-            "sort": sort, "service": service,
+            "q": q,
+            "page": page,
+            "shop_id": shop_id,
+            "price": price,
+            "sort": sort,
+            "service": service,
         }
         session, rejected = guard_or_error("find_product", arguments, session_provider())
         if rejected:
@@ -102,7 +106,7 @@ def build_tools(
         raw = client.find_product(q, page, shop_id, price, sort, service)
         visible, projection = project_observation("find_product", raw)
         if session is not None:
-            session.record_search(raw, projection)
+            session.record_search(visible, projection)
         return json.dumps(visible, ensure_ascii=False)
 
     def view_product_information(product_ids: str) -> str:
@@ -116,7 +120,7 @@ def build_tools(
         raw = client.view_product_information(product_ids)
         visible, projection = project_observation("view_product_information", raw)
         if session is not None:
-            session.record_details(raw, projection)
+            session.record_details(visible, projection)
         return json.dumps(visible, ensure_ascii=False)
 
     def web_search(query: str) -> str:

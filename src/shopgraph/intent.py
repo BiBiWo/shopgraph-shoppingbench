@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import contextlib
 import re
+import signal
+import sys
 
 from .domain import IntentSpec, TaskType, VoucherSpec
 
@@ -10,7 +13,48 @@ _BUDGET_PATTERNS = (
         re.IGNORECASE,
     ),
     re.compile(r"预算(?:为|是|只有|不超过)?\s*`?([0-9]+(?:\.[0-9]+)?)"),
+    re.compile(
+        r"(?:under|below|less than|at most|maximum budget of|budget of)\s*`?"
+        r"([0-9]+(?:\.[0-9]+)?)",
+        re.IGNORECASE,
+    ),
 )
+
+_SERVICE_PATTERNS = (
+    ("freeShipping", r"free\s+shipping|free\s+delivery"),
+    ("COD", r"cash\s+on\s+delivery|pay\s+on\s+delivery"),
+    ("official", r"official(?:-store|\s+store)"),
+    ("flashsale", r"flash[-\s]?sale"),
+)
+
+
+class IntentExtractionTimeout(TimeoutError):
+    pass
+
+
+@contextlib.contextmanager
+def _intent_deadline(seconds: float):
+    def timeout(_signum, _frame):
+        raise IntentExtractionTimeout(f"intent extraction exceeded {seconds:g} seconds")
+
+    previous_handler = signal.signal(signal.SIGALRM, timeout)
+    previous_timer = signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, *previous_timer)
+        signal.signal(signal.SIGALRM, previous_handler)
+
+
+def requested_count_hint(row: dict) -> int | None:
+    """Return only the basket size. Never expose expected product IDs to the policy."""
+    count = row.get("requested_count")
+    rewards = row.get("reward")
+    if count is None and isinstance(rewards, list) and rewards:
+        count = len(rewards)
+    if count is not None and (type(count) is not int or not 1 <= count <= 20):
+        raise ValueError("requested_count must be an integer from 1 to 20")
+    return count
 
 
 def infer_intent(query: str, task_type: TaskType) -> IntentSpec:
@@ -21,18 +65,32 @@ def infer_intent(query: str, task_type: TaskType) -> IntentSpec:
     """
 
     budget = None
-    for pattern in _BUDGET_PATTERNS:
+    # Multi-product requests may put a price cap on just one item.
+    # Only explicit budget wording establishes a cart-wide budget.
+    patterns = _BUDGET_PATTERNS if task_type == "product" else _BUDGET_PATTERNS[:2]
+    for pattern in patterns:
         match = pattern.search(query)
         if match:
             budget = float(match.group(1))
             break
 
     requested_count = 1
-    numbered = re.findall(r"(?:^|[;\n])\s*\(?([1-9][0-9]?)\)?[.)]", query)
+    # Coupon terms often form their own numbered list, unrelated to basket size.
+    items = query
+    if task_type == "voucher":
+        items = re.split(r"\b(?:voucher|coupon)\b|优惠券", query, maxsplit=1, flags=re.IGNORECASE)[
+            0
+        ]
+    numbered = re.findall(r"(?:^|[;:\n])\s*\(?([1-9][0-9]?)\)?[.)]", items)
     if numbered:
         requested_count = max(int(value) for value in numbered)
 
     same_shop = task_type == "shop" or "same shop" in query.lower() or "同一店" in query
+    required_services = [
+        service
+        for service, pattern in _SERVICE_PATTERNS
+        if task_type == "product" and re.search(pattern, query, re.IGNORECASE)
+    ]
     voucher = None
     if task_type == "voucher":
         threshold_match = re.search(
@@ -45,11 +103,42 @@ def infer_intent(query: str, task_type: TaskType) -> IntentSpec:
             query,
             re.IGNORECASE,
         )
+        percentage_match = re.search(
+            r"(?:percentage\s+discount\s+of|discount\s+of)\s*`?([0-9]+(?:\.[0-9]+)?)\s*%?`?",
+            query,
+            re.IGNORECASE,
+        )
+        cap_match = re.search(
+            r"(?:with\s+a\s+cap\s+of|cap\s+of|capped\s+at)\s*`?([0-9]+(?:\.[0-9]+)?)",
+            query,
+            re.IGNORECASE,
+        )
+        # ShoppingBench phrases shop vouchers in several ways; do not rely on
+        # the literal string "shop voucher" alone.
+        shop_voucher = bool(
+            re.search(
+                r"(?:shop\s+voucher|from\s+the\s+same\s+shop|only\s+applies\s+to\s+products\s+from\s+the\s+same\s+shop)",
+                query,
+                re.IGNORECASE,
+            )
+        )
+        if percentage_match and not fixed_match:
+            discount_type = "percentage"
+            face_value = None
+            discount = float(percentage_match.group(1)) / 100
+            cap = float(cap_match.group(1)) if cap_match else None
+        else:
+            discount_type = "fixed"
+            face_value = float(fixed_match.group(1)) if fixed_match else 0
+            discount = None
+            cap = None
         voucher = VoucherSpec(
-            voucher_type="shop" if "shop voucher" in query.lower() else "platform",
+            voucher_type="shop" if shop_voucher else "platform",
             threshold=float(threshold_match.group(1)) if threshold_match else 0,
-            discount_type="fixed",
-            face_value=float(fixed_match.group(1)) if fixed_match else 0,
+            discount_type=discount_type,
+            face_value=face_value,
+            discount=discount,
+            cap=cap,
         )
 
     return IntentSpec(
@@ -57,22 +146,38 @@ def infer_intent(query: str, task_type: TaskType) -> IntentSpec:
         requested_count=requested_count,
         same_shop=same_shop,
         budget=budget,
+        required_services=required_services,
         requirements=[query],
         voucher=voucher,
     )
 
 
-def extract_intent(model, query: str, task_type: TaskType) -> IntentSpec:
+def extract_intent(
+    model, query: str, task_type: TaskType, *, timeout_seconds: float = 60
+) -> IntentSpec:
     """Use structured output when supported and fall back to deterministic parsing."""
 
     try:
-        extractor = model.with_structured_output(IntentSpec)
-        result = extractor.invoke(
-            "Extract only constraints explicitly stated in this shopping request. "
-            "Do not invent prices, services, products, shops, or voucher rules.\n\n"
-            f"Known benchmark task type: {task_type}\nRequest: {query}"
-        )
+        with _intent_deadline(timeout_seconds):
+            extractor = model.with_structured_output(IntentSpec)
+            result = extractor.invoke(
+                "Extract only constraints explicitly stated in this shopping request. "
+                "Do not invent prices, services, products, shops, or voucher rules. "
+                "product_requirements must contain one item per requested product in request order. "
+                "Put literal category, brand, model, material, color, size, compatibility, and other "
+                "listing evidence in required_terms; put named attribute and SKU constraints in their "
+                "structured fields; preserve strict lower/upper price bounds and required services. "
+                "Do not put whole sentences, budget wording, or voucher wording in required_terms.\n\n"
+                f"Known benchmark task type: {task_type}\nRequest: {query}"
+            )
         result.task_type = task_type
+        if len(result.product_requirements) != result.requested_count:
+            result.product_requirements = []
         return result
-    except Exception:  # noqa: BLE001 - model/provider failures must use the safe parser.
+    except Exception as exc:  # noqa: BLE001 - provider failures must use the safe parser.
+        print(
+            f"warning: structured intent extraction failed ({type(exc).__name__}); "
+            "using deterministic fallback",
+            file=sys.stderr,
+        )
         return infer_intent(query, task_type)

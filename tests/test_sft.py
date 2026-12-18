@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from shopgraph.sft import load_examples
+from shopgraph.sft import load_examples, training_messages
 
 
 class FakeTokenizer:
@@ -65,3 +65,31 @@ def test_allows_final_prompt_token_to_merge_with_assistant(tmp_path):
     example = load_examples(MergedBoundaryTokenizer(), path, max_length=20)[0]
 
     assert example.labels == [-100, -100, 4, 5]
+
+
+def test_training_messages_adds_the_runtime_system_prompt():
+    messages = training_messages(
+        {
+            "metadata": {"task_type": "product"},
+            "messages": [{"role": "user", "content": "Find one item."}],
+        }
+    )
+
+    assert messages[0]["role"] == "system"
+    assert "requested_count" in messages[0]["content"]
+    assert messages[1]["role"] == "user"
+
+
+def test_training_messages_removes_teacher_rationale_before_a_tool_call():
+    messages = training_messages(
+        {
+            "metadata": {"task_type": "product"},
+            "messages": [
+                {"role": "user", "content": "Find one item."},
+                {"role": "assistant", "content": "Long analysis", "tool_calls": [{"id": "x"}]},
+            ],
+        }
+    )
+
+    assert messages[2]["content"] is None
+    assert messages[2]["tool_calls"] == [{"id": "x"}]

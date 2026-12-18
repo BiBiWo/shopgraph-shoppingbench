@@ -16,6 +16,7 @@ def _successful_trace(query="find exact product"):
         "task_id": task_id,
         "query": query,
         "task_type": "product",
+        "system_prompt": "teacher system prompt\nConstraint ledger:\n{}",
         "teacher_model": "deepseek-chat",
         "agent_completed": True,
         "verifier_passed": True,
@@ -31,9 +32,7 @@ def _successful_trace(query="find exact product"):
             {
                 "type": "ai",
                 "content": "",
-                "tool_calls": [
-                    {"id": "c1", "name": "find_product", "args": {"q": "exact"}}
-                ],
+                "tool_calls": [{"id": "c1", "name": "find_product", "args": {"q": "exact"}}],
             },
             {
                 "type": "tool",
@@ -69,7 +68,11 @@ def test_build_sft_artifacts_converts_messages(tmp_path):
 
     assert summary["accepted"] == 1
     row = json.loads((tmp_path / "sft/train.jsonl").read_text())
-    assert row["messages"][1]["tool_calls"][0]["function"]["name"] == "find_product"
+    assert row["messages"][0] == {
+        "role": "system",
+        "content": "teacher system prompt\nConstraint ledger:\n{}",
+    }
+    assert row["messages"][2]["tool_calls"][0]["function"]["name"] == "find_product"
     assert row["tools"][0]["function"]["name"] == "find_product"
     assert row["metadata"]["teacher_model"] == "deepseek-chat"
 
@@ -144,10 +147,10 @@ def test_sft_accepts_a_rule_matching_alternative_product(tmp_path):
     traces = tmp_path / "traces.jsonl"
     trace = _successful_trace(query)
     trace["selected_product_ids"] = ["alternative"]
-    trace["actions"][1]["result"] = [
-        {"product_id": "alternative", "title": "Same Product"}
-    ]
-    _write_jsonl(dataset, [{"query": query, "reward": {"product_id": "gold", "title": ["Same Product"]}}])
+    trace["actions"][1]["result"] = [{"product_id": "alternative", "title": "Same Product"}]
+    _write_jsonl(
+        dataset, [{"query": query, "reward": {"product_id": "gold", "title": ["Same Product"]}}]
+    )
     _write_jsonl(traces, [trace])
 
     summary = build_sft_artifacts(

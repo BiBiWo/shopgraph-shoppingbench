@@ -56,18 +56,16 @@ def test_constraint_tasks_are_deterministic_balanced_and_protected(tmp_path):
 
     rows = [json.loads(line) for line in first.read_text().splitlines()]
     assert first.read_text() == second.read_text()
-    assert json.loads(first.with_suffix(".metadata.json").read_text())["sha256"] == summary[
-        "sha256"
-    ]
+    assert (
+        json.loads(first.with_suffix(".metadata.json").read_text())["sha256"] == summary["sha256"]
+    )
     assert summary["difficulty_counts"] == counts
     assert len({row["task_id"] for row in rows}) == 6
     assert len({row["query"].split()[0] for row in rows}) > 1
     assert len({row["reward"]["product_id"] for row in rows}) == 6
     assert all(row["reward"]["product_id"] != "pid-0" for row in rows)
     for row in rows:
-        assert row["constraint_count"] == {"easy": 1, "medium": 2, "hard": 3}[
-            row["difficulty"]
-        ]
+        assert row["constraint_count"] == {"easy": 1, "medium": 2, "hard": 3}[row["difficulty"]]
         assert row["reward"]["title"][0].casefold() not in row["query"].casefold()
         assert row["reward"]["product_id"] not in row["query"]
 
@@ -121,9 +119,7 @@ def test_constraint_tasks_can_require_search_reachability(tmp_path):
     assert calls
     assert all(row["retrieval_check"]["target_found"] is True for row in rows)
     assert all(row["retrieval_check"]["matched_page"] == 1 for row in rows)
-    assert {row["retrieval_check"]["query"] for row in rows} == {
-        row["query"] for row in rows
-    }
+    assert {row["retrieval_check"]["query"] for row in rows} == {row["query"] for row in rows}
     assert all(page == 1 for _, page in calls)
     assert summary["search_requests"] == 3
 

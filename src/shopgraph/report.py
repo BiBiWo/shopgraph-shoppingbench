@@ -101,17 +101,14 @@ def summarize(traces: list[dict]) -> dict:
             else None
         ),
         "official_success_rate": (
-            sum(trace["official_success"] for trace in officially_scored)
-            / len(officially_scored)
+            sum(trace["official_success"] for trace in officially_scored) / len(officially_scored)
             if officially_scored
             else None
         ),
         "average_steps": mean(int(trace.get("step_count", 0)) for trace in traces),
         "average_actions": mean(len(trace.get("actions") or []) for trace in traces),
         "repeat_action_rate": total_repeats / total_actions if total_actions else 0.0,
-        "guard_rejection_rate": (
-            guard_rejections / total_actions if total_actions else 0.0
-        ),
+        "guard_rejection_rate": (guard_rejections / total_actions if total_actions else 0.0),
         "infrastructure_invalid_rate": sum(
             bool(trace.get("infrastructure_invalid")) for trace in traces
         )

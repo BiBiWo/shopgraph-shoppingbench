@@ -22,6 +22,7 @@ shopgraph = "shopgraph.cli:main"
 shopgraph-sft = "shopgraph.sft:main"
 shopgraph-local-rollout = "shopgraph.local_rollout:main"
 shopgraph-grpo = "shopgraph.grpo.train:main"
+shopgraph-train = "shopgraph.grpo.enhanced_run:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3", "ruff>=0.8"]

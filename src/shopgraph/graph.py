@@ -4,9 +4,9 @@ import hashlib
 import json
 from dataclasses import dataclass
 
+import httpx
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
-from langgraph.prebuilt import ToolNode
 
 from .client import ShoppingBenchClient
 from .dataset import stable_task_id
@@ -18,7 +18,7 @@ from .harness import (
     compact_messages,
 )
 from .intent import extract_intent, infer_intent
-from .prompts import SYSTEM_PROMPT
+from .prompts import system_prompt_for
 from .tools import build_tools
 from .verifier import verify_selection
 
@@ -26,6 +26,7 @@ from .verifier import verify_selection
 # 获取消息里所有工具调用
 def _tool_calls(message) -> list[dict]:
     return list(getattr(message, "tool_calls", None) or [])
+
 
 # 解析逗号分隔的字符串为列表 拆出具体产品送给verifier
 def _ids(value: str) -> list[str]:
@@ -41,7 +42,11 @@ class ShopGraph:
     context_char_budget: int = 50_000
 
     def invoke(
-        self, query: str, task_type: TaskType = "product", task_id: str | None = None
+        self,
+        query: str,
+        task_type: TaskType = "product",
+        task_id: str | None = None,
+        requested_count: int | None = None,
     ) -> dict:
         resolved_task_id = task_id or stable_task_id(query, task_type)
         initial: ShopState = {
@@ -49,13 +54,15 @@ class ShopGraph:
             "task_id": resolved_task_id,
             "query": query,
             "task_type": task_type,
+            "requested_count_hint": requested_count,
             "candidates": {},  # 候选商品池
-            "actions": [],    # 动作记录
+            "actions": [],  # 动作记录
+            "tool_call_batches": [],  # 同一模型轮次内的安全只读批次
             "step_count": 0,  # 状态机步数
             "repeat_count": 0,
             "status": "running",
             "agent_completed": False,
-            "verifier_passed": False,   # 校验是否通过
+            "verifier_passed": False,  # 校验是否通过
             "official_success": None,  # 官方评分结果
             "termination_reason": None,
             "infrastructure_invalid": False,
@@ -81,98 +88,185 @@ def build_shop_graph(
     *,
     max_steps: int = 30,
     context_char_budget: int = 50_000,
+    intent_mode: str = "deterministic",
 ) -> ShopGraph:
+    if intent_mode not in {"deterministic", "structured", "rules_only"}:
+        raise ValueError("unsupported intent_mode")
     session_handle = SessionHandle()
     tools = build_tools(client, lambda: session_handle.session)
-    model_with_tools = model.bind_tools(tools, parallel_tool_calls=False)
-    tool_node = ToolNode(tools)
+    non_web_tools = [tool for tool in tools if tool.name != "web_search"]
+    # A single model turn may safely batch independent read-only calls.  This is
+    # especially useful for Shop tasks, where several already-observed products
+    # often need inspection.  Terminal actions are still validated as singletons
+    # below, so a batch can never bypass the deterministic verifier.
+    model_with_non_web_tools = model.bind_tools(non_web_tools, parallel_tool_calls=True)
+    model_with_web_tools = model.bind_tools(tools, parallel_tool_calls=True)
+    tool_by_name = {tool.name: tool for tool in tools}
 
     def parse_intent(state: ShopState) -> dict:
+        # Product constraints are too rich for the numeric-only fallback. Try
+        # structured extraction for Product even in deterministic mode; the
+        # extractor falls back safely when the provider does not support it.
         intent = (
-            infer_intent(state["query"], state["task_type"])
-            if state["task_type"] == "product"
-            else extract_intent(model, state["query"], state["task_type"])
+            extract_intent(model, state["query"], state["task_type"])
+            if intent_mode != "rules_only"
+            and (state["task_type"] == "product" or intent_mode == "structured")
+            else infer_intent(state["query"], state["task_type"])
         )
-        return {"intent": intent.model_dump()}
+        requested_count = state.get("requested_count_hint")
+        if requested_count is not None:
+            intent.requested_count = int(requested_count)
+            if len(intent.product_requirements) != intent.requested_count:
+                intent.product_requirements = []
+        return {"intent": intent.model_dump(), "system_prompt": system_prompt_for(intent)}
 
     def agent(state: ShopState) -> dict:
-        intent = IntentSpec.model_validate(state["intent"])
-        ledger = json.dumps(intent.model_dump(), ensure_ascii=False)
-        context = SystemMessage(content=f"{SYSTEM_PROMPT}\nConstraint ledger:\n{ledger}")
+        context = SystemMessage(content=state["system_prompt"])
+        coaching = []
+        if int(state.get("repeat_count", 0)) > 0:
+            coaching.append(
+                "A repeated tool call was detected. Do not issue the same tool+arguments again; "
+                "change the query/page or inspect an already observed candidate."
+            )
+        candidates = state.get("candidates", {})
+        if candidates and not any(
+            Candidate.model_validate(value).inspected for value in candidates.values()
+        ):
+            coaching.append(
+                "You have observed candidates but none are inspected. Call "
+                "view_product_information on observed IDs before recommending or terminating."
+            )
+        if coaching:
+            context = SystemMessage(
+                content=state["system_prompt"] + "\n\nRuntime guard:\n- " + "\n- ".join(coaching)
+            )
         visible_messages, context_meta = compact_messages(
             state["messages"], budget_chars=context_char_budget
         )
-        response = model_with_tools.invoke([context, *visible_messages])
+        model_for_task = (
+            model_with_web_tools if state["task_type"] == "web" else model_with_non_web_tools
+        )
+        response = model_for_task.invoke([context, *visible_messages])
         return {
             "messages": [response],
             "step_count": int(state.get("step_count", 0)) + 1,
             "context": context_meta,
         }
 
-    def observe(state: ShopState) -> dict:
-        messages = state["messages"]
-        tool_message = messages[-1]
-        previous_ai = next(
-            (message for message in reversed(messages[:-1]) if isinstance(message, AIMessage)), None
-        )
-        call = _tool_calls(previous_ai)[0] if previous_ai and _tool_calls(previous_ai) else {}
-        name = call.get("name") or getattr(tool_message, "name", "")
-        args = call.get("args") or {}
-        raw_content = tool_message.content
-        try:
-            payload = json.loads(raw_content) if isinstance(raw_content, str) else raw_content
-        except json.JSONDecodeError:
-            payload = {"raw": raw_content}
+    def execute_readonly_tools(state: ShopState) -> dict:
+        """Execute a model-emitted independent read-only batch in stable order.
 
-        candidates = dict(state.get("candidates", {}))
-        if name == "find_product" and isinstance(payload, list):
-            for product in payload:
-                if not isinstance(product, dict) or "product_id" not in product:
-                    continue
-                product_id = str(product["product_id"])
-                existing = Candidate.model_validate(
-                    candidates.get(product_id, {"product_id": product_id})
-                )
-                merged = existing.model_copy(
-                    update={
-                        "shop_id": str(product.get("shop_id")) if product.get("shop_id") else None,
-                        "title": str(product.get("title", existing.title)),
-                        "price": product.get("price", existing.price),
-                        "service": list(product.get("service") or existing.service),
-                    }
-                )
-                candidates[product_id] = merged.model_dump()
-        elif name == "view_product_information" and isinstance(payload, list):
-            for details in payload:
-                if not isinstance(details, dict) or "product_id" not in details:
-                    continue
-                product_id = str(details["product_id"])
-                if product_id not in candidates:
-                    continue
-                existing = Candidate.model_validate(candidates[product_id])
-                candidates[product_id] = existing.model_copy(
-                    update={"inspected": True, "details": details}
-                ).model_dump()
-
-        signature = hashlib.sha256(
-            json.dumps([name, args], sort_keys=True, ensure_ascii=False).encode()
-        ).hexdigest()
-        signatures = list(state.get("action_signatures", []))
-        repeat = signature in signatures
-        action = {
-            "tool": name,
-            "args": args,
-            "result": payload,
-            "guard_rejected": bool(
-                isinstance(payload, dict) and payload.get("action_guard_rejected")
-            ),
+        Calls are deliberately executed serially at the HTTP layer: this keeps
+        ShoppingBench observations deterministic and avoids multiplying load on
+        the remote search service.  They nevertheless share one *agent turn*,
+        eliminating needless model round trips.  A view using an ID not observed
+        before this turn is rejected by the existing session guard.
+        """
+        calls = _tool_calls(state["messages"][-1])
+        session = session_handle.session
+        guards = [
+            session.guard(call["name"], call.get("args") or {}) if session else None
+            for call in calls
+        ]
+        results = []
+        for call, reason in zip(calls, guards, strict=True):
+            name = call["name"]
+            args = call.get("args") or {}
+            try:
+                if reason and session:
+                    session.record_attempt(name, args)
+                    content = json.dumps(session.reject(name, args, reason), ensure_ascii=False)
+                else:
+                    content = tool_by_name[name].invoke(args)
+            except (httpx.HTTPError, ValueError) as exc:
+                content = json.dumps({"tool_execution_error": str(exc)}, ensure_ascii=False)
+            results.append(ToolMessage(content=str(content), tool_call_id=call["id"], name=name))
+        batch = {
+            "model_turn": int(state.get("step_count", 0)),
+            "execution_mode": "sequential_readonly_batch" if len(calls) > 1 else "single",
+            "calls": [
+                {
+                    "id": call["id"],
+                    "name": call["name"],
+                    "args": call.get("args") or {},
+                    "execution_index": index,
+                }
+                for index, call in enumerate(calls)
+            ],
         }
         return {
+            "messages": results,
+            "tool_call_batches": [*state.get("tool_call_batches", []), batch],
+        }
+
+    def observe(state: ShopState) -> dict:
+        messages = state["messages"]
+        previous_ai_index = max(
+            index for index, message in enumerate(messages) if isinstance(message, AIMessage)
+        )
+        calls = {call.get("id"): call for call in _tool_calls(messages[previous_ai_index])}
+        candidates = dict(state.get("candidates", {}))
+        signatures = list(state.get("action_signatures", []))
+        actions = list(state.get("actions", []))
+        repeat_count = int(state.get("repeat_count", 0))
+        for tool_message in messages[previous_ai_index + 1 :]:
+            if not isinstance(tool_message, ToolMessage):
+                continue
+            call = calls.get(tool_message.tool_call_id, {})
+            name = call.get("name") or tool_message.name
+            args = call.get("args") or {}
+            raw_content = tool_message.content
+            try:
+                payload = json.loads(raw_content) if isinstance(raw_content, str) else raw_content
+            except json.JSONDecodeError:
+                payload = {"raw": raw_content}
+            if name == "find_product" and isinstance(payload, list):
+                for product in payload:
+                    if not isinstance(product, dict) or "product_id" not in product:
+                        continue
+                    product_id = str(product["product_id"])
+                    existing = Candidate.model_validate(
+                        candidates.get(product_id, {"product_id": product_id})
+                    )
+                    candidates[product_id] = existing.model_copy(
+                        update={
+                            "shop_id": str(product.get("shop_id"))
+                            if product.get("shop_id")
+                            else None,
+                            "title": str(product.get("title", existing.title)),
+                            "price": product.get("price", existing.price),
+                            "service": list(product.get("service") or existing.service),
+                        }
+                    ).model_dump()
+            elif name == "view_product_information" and isinstance(payload, list):
+                for details in payload:
+                    if isinstance(details, dict) and str(details.get("product_id")) in candidates:
+                        product_id = str(details["product_id"])
+                        existing = Candidate.model_validate(candidates[product_id])
+                        candidates[product_id] = existing.model_copy(
+                            update={"inspected": True, "details": details}
+                        ).model_dump()
+            signature = hashlib.sha256(
+                json.dumps([name, args], sort_keys=True, ensure_ascii=False).encode()
+            ).hexdigest()
+            repeat_count += int(signature in signatures)
+            signatures.append(signature)
+            actions.append(
+                {
+                    "tool": name,
+                    "args": args,
+                    "result": payload,
+                    "guard_rejected": bool(
+                        isinstance(payload, dict) and payload.get("action_guard_rejected")
+                    ),
+                }
+            )
+        return {
             "candidates": candidates,
-            "actions": [*state.get("actions", []), action],
-            "last_action_signature": signature,
-            "action_signatures": [*signatures, signature],
-            "repeat_count": int(state.get("repeat_count", 0)) + int(repeat),
+            "actions": actions,
+            "last_action_signature": signatures[-1] if signatures else None,
+            "action_signatures": signatures,
+            "repeat_count": repeat_count,
         }
 
     def validate_recommendation(state: ShopState) -> dict:
@@ -270,7 +364,7 @@ def build_shop_graph(
                 "agent_completed": False,
                 "status": "failure",
                 "termination_reason": "parallel_tool_calls",
-                "final_answer": "Agent emitted more than one tool call in a turn.",
+                "final_answer": "Agent mixed a terminal action with other tool calls.",
             }
         if calls and calls[0].get("name") == "terminate":
             args = calls[0].get("args") or {}
@@ -313,8 +407,13 @@ def build_shop_graph(
         calls = _tool_calls(state["messages"][-1])
         if not calls:
             return "finish"
-        if len(calls) != 1:
-            return "finish"
+        readonly_tools = {"find_product", "view_product_information", "web_search"}
+        if len(calls) > 1:
+            # Read-only calls are valid as a batch.  recommend_product and
+            # terminate must remain exclusive to make completion unambiguous.
+            return (
+                "tools" if all(call.get("name") in readonly_tools for call in calls) else "finish"
+            )
         name = calls[0].get("name")
         if name == "recommend_product":
             return "validate"
@@ -330,7 +429,7 @@ def build_shop_graph(
     workflow = StateGraph(ShopState)
     workflow.add_node("parse_intent", parse_intent)
     workflow.add_node("agent", agent)
-    workflow.add_node("tools", tool_node)
+    workflow.add_node("tools", execute_readonly_tools)
     workflow.add_node("observe", observe)
     workflow.add_node("validate", validate_recommendation)
     workflow.add_node("finish", finish)

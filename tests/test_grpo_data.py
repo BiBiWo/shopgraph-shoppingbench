@@ -45,3 +45,51 @@ def test_prepare_grpo_keeps_only_reward_varying_groups(tmp_path):
     assert len(train) == 2
     assert {row["reward_detail"]["success"] for row in train} == {True, False}
     assert round(sum(row["advantage"] for row in train), 6) == 0
+
+
+def test_curriculum_changes_only_training_reward_and_filters_invalid(tmp_path):
+    query = "two products from the same shop"
+    task_id = "shop-1"
+    task = {
+        "task_id": task_id,
+        "query": query,
+        "task_type": "shop",
+        "reward": [{"product_id": "one"}, {"product_id": "two"}],
+    }
+    trace = _trace(query, "one")
+    trace.update(task_id=task_id, selected_product_ids=["one", "two"])
+    trace["actions"][1]["result"] = [
+        {"product_id": "one", "shop_id": "A"},
+        {"product_id": "two", "shop_id": "B"},
+    ]
+    missing = {**trace, "selected_product_ids": ["one"]}
+    invalid = {**trace, "infrastructure_invalid": True}
+    dataset, traces = tmp_path / "tasks.jsonl", tmp_path / "traces.jsonl"
+    _write(dataset, [task])
+    _write(traces, [trace, missing, invalid])
+
+    for round_index, phase, kept in [(2, "SUM", 2), (4, "MACRO", 2), (5, "SUCCESS", 0)]:
+        output = tmp_path / phase
+        metadata = prepare_grpo_artifacts(
+            dataset=dataset,
+            trace_files=[traces],
+            output_dir=output,
+            protected_datasets=[],
+            reward_round=round_index,
+            reward_total_rounds=5,
+        )
+        assert metadata["reward_curriculum"]["phase"] == phase
+        assert metadata["diagnostics"]["invalid_rollouts"] == 1
+        assert metadata["diagnostics"]["selected_rollouts"] == kept
+        scored = [
+            json.loads(line) for line in (output / "scored-rollouts.jsonl").read_text().splitlines()
+        ]
+        assert not any(row["reward_detail"]["success"] for row in scored)
+        if kept:
+            assert scored[0]["reward_detail"]["reward"] > scored[1]["reward_detail"]["reward"]
+
+
+def test_curriculum_round_boundaries():
+    from shopgraph.grpo.reward_curriculum import reward_phase
+
+    assert [reward_phase(i, 5) for i in range(1, 6)] == ["SUM", "SUM", "MACRO", "MACRO", "SUCCESS"]

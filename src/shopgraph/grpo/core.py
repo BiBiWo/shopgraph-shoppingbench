@@ -4,9 +4,7 @@ from collections import defaultdict
 from statistics import fmean, pstdev
 
 
-def group_advantages(
-    rollouts: list[dict], *, epsilon: float = 1e-6
-) -> tuple[list[dict], dict]:
+def group_advantages(rollouts: list[dict], *, epsilon: float = 1e-6) -> tuple[list[dict], dict]:
     """Normalize valid rewards per task and discard groups with no learning signal."""
 
     groups = defaultdict(list)
@@ -45,14 +43,61 @@ def group_advantages(
     return selected, diagnostics
 
 
-def token_log_probs(logits, input_ids):
+def token_log_probs(logits, input_ids, *, repetition_penalty=1.0):
     """Return next-token log probabilities aligned to input_ids[:, 1:]."""
 
     import torch
 
-    return torch.log_softmax(logits[:, :-1].float(), dim=-1).gather(
-        -1, input_ids[:, 1:].unsqueeze(-1)
-    ).squeeze(-1)
+    penalty = torch.as_tensor(
+        repetition_penalty, device=logits.device, dtype=torch.float32
+    ).reshape(-1, 1, 1)
+    if (
+        penalty.shape[0] not in {1, logits.shape[0]}
+        or not torch.isfinite(penalty).all()
+        or (penalty <= 0).any()
+    ):
+        raise ValueError("repetition penalty must be finite and positive, one per sequence")
+    penalized = bool((penalty != 1).any())
+    first_seen = None
+    if penalized:
+        first_seen = torch.full(
+            (input_ids.shape[0], logits.shape[-1]),
+            input_ids.shape[1],
+            dtype=torch.long,
+            device=input_ids.device,
+        )
+        positions = torch.arange(input_ids.shape[1] - 1, device=input_ids.device)
+        first_seen.scatter_reduce_(
+            1,
+            input_ids[:, :-1],
+            positions.expand(input_ids.shape[0], -1),
+            reduce="amin",
+            include_self=True,
+        )
+    # Vocabulary-sized FP32 copies for every context token otherwise dominate memory.
+    pieces = []
+
+    def selected_log_probs(block, targets, positions):
+        block = block.float()
+        if penalized:
+            repeated = torch.where(block < 0, block * penalty, block / penalty)
+            block = torch.where(first_seen[:, None, :] <= positions[None, :, None], repeated, block)
+        return block.gather(-1, targets.unsqueeze(-1)).squeeze(-1) - torch.logsumexp(block, dim=-1)
+
+    for start in range(0, logits.shape[1] - 1, 128):
+        stop = min(start + 128, logits.shape[1] - 1)
+        block = logits[:, start:stop]
+        targets = input_ids[:, start + 1 : stop + 1]
+        positions = torch.arange(start, stop, device=input_ids.device)
+        if torch.is_grad_enabled() and block.requires_grad:
+            from torch.utils.checkpoint import checkpoint
+
+            pieces.append(
+                checkpoint(selected_log_probs, block, targets, positions, use_reentrant=False)
+            )
+        else:
+            pieces.append(selected_log_probs(block, targets, positions))
+    return torch.cat(pieces, dim=1)
 
 
 def clipped_grpo_loss(

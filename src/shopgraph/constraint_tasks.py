@@ -81,9 +81,7 @@ def _price_constraint(price: float, rng: random.Random) -> tuple[str, dict, str]
     return "price", {"price": {mode: bounds}}, phrase
 
 
-def _constraint_candidates(
-    product: dict, rng: random.Random
-) -> list[tuple[str, dict, str]]:
+def _constraint_candidates(product: dict, rng: random.Random) -> list[tuple[str, dict, str]]:
     candidates: list[tuple[str, dict, str]] = []
     for key, values in sorted((product.get("attributes") or {}).items()):
         clean_values = [_clean(value) for value in values or [] if _clean(value)]
@@ -116,9 +114,7 @@ def _constraint_candidates(
 
     for service in sorted(set(product.get("service") or [])):
         if service in _SERVICE_TEXT:
-            candidates.append(
-                ("service", {"service": service}, _SERVICE_TEXT[service])
-            )
+            candidates.append(("service", {"service": service}, _SERVICE_TEXT[service]))
 
     price = product.get("price")
     if isinstance(price, (int, float)) and price > 0:
@@ -168,9 +164,7 @@ def _task_for_product(product: dict, difficulty: str, seed: int) -> dict | None:
             reward.setdefault("price", []).append(payload["price"])
 
     requirements = (
-        clauses[0]
-        if len(clauses) == 1
-        else f"{', '.join(clauses[:-1])}, and {clauses[-1]}"
+        clauses[0] if len(clauses) == 1 else f"{', '.join(clauses[:-1])}, and {clauses[-1]}"
     )
     query = rng.choice(_QUERY_TEMPLATES).format(hint=hint, requirements=requirements)
     if title.casefold() in query.casefold() or product_id in query:
@@ -237,7 +231,9 @@ def build_retrieval_pool(
         if row.get("product_id") is not None
     }
     accepted_ids = {str(row["product_id"]) for row in accepted_rows}
-    search_requests = sum(int(row.get("search_requests", 0)) for row in [*accepted_rows, *rejected_rows])
+    search_requests = sum(
+        int(row.get("search_requests", 0)) for row in [*accepted_rows, *rejected_rows]
+    )
 
     heap: list[tuple[int, str, dict, str]] = []
     with documents.open(encoding="utf-8") as handle:
@@ -271,9 +267,11 @@ def build_retrieval_pool(
 
     output.parent.mkdir(parents=True, exist_ok=True)
     mode = "a" if resume else "w"
-    with output.open(mode, encoding="utf-8") as accepted_handle, rejected_path.open(
-        mode, encoding="utf-8"
-    ) as rejected_handle, ThreadPoolExecutor(max_workers=workers) as executor:
+    with (
+        output.open(mode, encoding="utf-8") as accepted_handle,
+        rejected_path.open(mode, encoding="utf-8") as rejected_handle,
+        ThreadPoolExecutor(max_workers=workers) as executor,
+    ):
         batch_size = workers * 2
         for start in range(0, len(candidates), batch_size):
             batch = candidates[start : start + batch_size]
@@ -375,25 +373,23 @@ def build_constraint_tasks(
     else:
         source_products = (
             value.get("product")
-            for value in (
-                json.loads(line) for line in documents.open(encoding="utf-8")
-            )
+            for value in (json.loads(line) for line in documents.open(encoding="utf-8"))
             if isinstance(value, dict)
         )
     for product in source_products:
-            if not isinstance(product, dict):
-                continue
-            product_id = str(product.get("product_id") or "")
-            if not product_id or product_id in protected_ids or not product.get("title"):
-                continue
-            priority = int.from_bytes(
-                hashlib.sha256(f"{seed}:{product_id}".encode()).digest()[:8], "big"
-            )
-            item = (-priority, product_id, product)
-            if len(heap) < target * 20:
-                heapq.heappush(heap, item)
-            elif item > heap[0]:
-                heapq.heapreplace(heap, item)
+        if not isinstance(product, dict):
+            continue
+        product_id = str(product.get("product_id") or "")
+        if not product_id or product_id in protected_ids or not product.get("title"):
+            continue
+        priority = int.from_bytes(
+            hashlib.sha256(f"{seed}:{product_id}".encode()).digest()[:8], "big"
+        )
+        item = (-priority, product_id, product)
+        if len(heap) < target * 20:
+            heapq.heappush(heap, item)
+        elif item > heap[0]:
+            heapq.heapreplace(heap, item)
 
     requested = [
         difficulty

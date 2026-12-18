@@ -52,7 +52,10 @@ def acceptance_reasons(trace: dict) -> list[str]:
 def openai_messages(trace: dict) -> list[dict]:
     messages = trace.get("messages") or []
     if messages and all(isinstance(message, dict) and "role" in message for message in messages):
-        return messages
+        result = list(messages)
+        if trace.get("system_prompt") and result[0].get("role") != "system":
+            result.insert(0, {"role": "system", "content": trace["system_prompt"]})
+        return result
     result = []
     for message in messages:
         message_type = message.get("type")
@@ -83,6 +86,8 @@ def openai_messages(trace: dict) -> list[dict]:
                     "content": message.get("content", ""),
                 }
             )
+    if trace.get("system_prompt") and (not result or result[0].get("role") != "system"):
+        result.insert(0, {"role": "system", "content": trace["system_prompt"]})
     return result
 
 

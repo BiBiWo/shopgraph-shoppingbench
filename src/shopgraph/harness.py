@@ -11,7 +11,7 @@ HARNESS_VERSION = "shopgraph-harness-v2"
 ENVIRONMENT_VERSION = "shoppingbench-search-api-v1"
 OBSERVATION_VERSION = "shopgraph-observation-v2"
 TOOL_SCHEMA_VERSION = "shopgraph-tools-v2"
-PROMPT_VERSION = "shopgraph-system-v2"
+PROMPT_VERSION = "shopgraph-system-v3"
 TRAJECTORY_VERSION = "shopgraph-trajectory-v2"
 
 _TOOL_ARGUMENTS = {
@@ -53,8 +53,18 @@ def _compact(value: object, *, string_limit: int, list_limit: int, depth: int = 
         ]
     if isinstance(value, dict):
         priority = (
-            "product_id", "shop_id", "title", "price", "service", "description",
-            "attributes", "specifications", "options", "variations", "sku", "skus",
+            "product_id",
+            "shop_id",
+            "title",
+            "price",
+            "service",
+            "description",
+            "attributes",
+            "specifications",
+            "options",
+            "variations",
+            "sku",
+            "skus",
         )
         keys = [key for key in priority if key in value]
         keys.extend(key for key in value if key not in keys)
@@ -114,9 +124,9 @@ class ShoppingSession:
             requested = product_ids(arguments.get("product_ids"))
             if not requested:
                 return "empty_product_ids"
-            missing = [value for value in requested if value not in self.latest_search_ids]
+            missing = [value for value in requested if value not in self.discovered_ids]
             if missing:
-                return "product_not_in_latest_search:" + ",".join(missing)
+                return "product_not_discovered_by_search:" + ",".join(missing)
         if name == "recommend_product":
             requested = product_ids(arguments.get("product_ids"))
             missing = [value for value in requested if value not in self.inspected_ids]
@@ -145,8 +155,8 @@ class ShoppingSession:
         return {
             "action_guard_rejected": True,
             "reason": reason,
-            "latest_search_product_ids": sorted(self.latest_search_ids),
-            "correction": "Use only product IDs from the latest search observation.",
+            "discovered_product_ids": sorted(self.discovered_ids),
+            "correction": "Use only product IDs observed in a prior search result.",
         }
 
     def record_search(self, payload: object, projection: dict) -> None:

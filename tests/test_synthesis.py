@@ -92,9 +92,7 @@ def test_validates_shop_and_voucher_facts_and_resume(tmp_path):
 def test_strict_synthesis_requires_catalog_and_retrieval_checks(tmp_path):
     raw = tmp_path / "raw.jsonl"
     _jsonl(raw, [{"query": "find shoes", "reward": {"product_id": "p1"}}])
-    builder = ShoppingBenchSynthesisBuilder(
-        task_type="product", generator_model="ds", strict=True
-    )
+    builder = ShoppingBenchSynthesisBuilder(task_type="product", generator_model="ds", strict=True)
 
     summary = builder.build(raw=raw, output_dir=tmp_path / "out")
 

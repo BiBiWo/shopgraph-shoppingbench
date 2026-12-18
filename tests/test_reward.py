@@ -88,6 +88,34 @@ def test_shop_reward_requires_selected_products_from_one_shop():
     assert "shop_constraint_not_met" in result.reasons
 
 
+def test_shop_reward_keeps_shop_id_from_search_when_detail_omits_it():
+    trace = {
+        "status": "success",
+        "agent_completed": True,
+        "verifier_passed": True,
+        "selected_product_ids": ["p1", "p2"],
+        "actions": [
+            {
+                "tool": "find_product",
+                "result": [
+                    {"product_id": "p1", "shop_id": "s1"},
+                    {"product_id": "p2", "shop_id": "s1"},
+                ],
+            },
+            {
+                "tool": "view_product_information",
+                "result": [{"product_id": "p1"}, {"product_id": "p2"}],
+            },
+        ],
+    }
+    result = score_trace(
+        trace,
+        {"reward": [{"product_id": "p1"}, {"product_id": "p2"}]},
+        "shop",
+    )
+    assert result.success
+
+
 def test_voucher_reward_checks_discounted_budget():
     trace = {
         "status": "success",

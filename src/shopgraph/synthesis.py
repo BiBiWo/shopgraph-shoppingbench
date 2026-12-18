@@ -97,7 +97,8 @@ def _voucher_errors(row: dict, products: list[dict]) -> list[str]:
         subtotal = sum(float(product["price"]) for product in products)
     except (KeyError, TypeError, ValueError):
         return [*errors, "missing_product_price"]
-    if subtotal + 1e-6 < threshold:
+    # ShoppingBench defines the voucher as valid only when the total *exceeds* threshold.
+    if subtotal <= threshold + 1e-6:
         errors.append("voucher_threshold_not_met")
     if voucher["voucher_type"] == "shop":
         shops = {str(product.get("shop_id") or "") for product in products}
@@ -144,8 +145,12 @@ def _reward_errors(reward: dict, product: dict) -> list[str]:
             for mode, bounds in requirement.items():
                 lower, upper = bounds
                 matched = (
-                    mode == "less than" and upper is not None and price < float(upper)
-                    or mode == "greater than" and lower is not None and price > float(lower)
+                    mode == "less than"
+                    and upper is not None
+                    and price < float(upper)
+                    or mode == "greater than"
+                    and lower is not None
+                    and price > float(lower)
                     or mode == "between"
                     and lower is not None
                     and upper is not None
@@ -261,16 +266,13 @@ class ShoppingBenchSynthesisBuilder:
             for row in [*accepted, *rejected]
             if row.get("task_id") is not None
         }
-        used_products = {
-            product_id for row in accepted for product_id in reward_product_ids(row)
-        }
-        rejection_reasons = Counter(
-            reason for row in rejected for reason in row.get("reasons", [])
-        )
+        used_products = {product_id for row in accepted for product_id in reward_product_ids(row)}
+        rejection_reasons = Counter(reason for row in rejected for reason in row.get("reasons", []))
         mode = "a" if resume else "w"
-        with accepted_path.open(mode, encoding="utf-8") as accepted_handle, rejected_path.open(
-            mode, encoding="utf-8"
-        ) as rejected_handle:
+        with (
+            accepted_path.open(mode, encoding="utf-8") as accepted_handle,
+            rejected_path.open(mode, encoding="utf-8") as rejected_handle,
+        ):
             for candidate in jsonl_objects(raw):
                 query = candidate.get("query")
                 task_id = stable_task_id(str(query or ""), self.task_type)
@@ -342,8 +344,14 @@ class ShoppingBenchSynthesisBuilder:
                 "query_reward_consistency": self.consistency_check is not None,
             },
             "files": {
-                "accepted": {"path": str(accepted_path.resolve()), "sha256": _sha256(accepted_path)},
-                "rejected": {"path": str(rejected_path.resolve()), "sha256": _sha256(rejected_path)},
+                "accepted": {
+                    "path": str(accepted_path.resolve()),
+                    "sha256": _sha256(accepted_path),
+                },
+                "rejected": {
+                    "path": str(rejected_path.resolve()),
+                    "sha256": _sha256(rejected_path),
+                },
             },
         }
         metadata_path.write_text(

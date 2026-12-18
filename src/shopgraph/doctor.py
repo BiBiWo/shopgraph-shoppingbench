@@ -44,9 +44,7 @@ def environment_status(base_url: str, shoppingbench_root: Path | None = None) ->
     status = {
         "model_api_key_env": api_key_env,
         "model_api_key": _credential_is_configured(api_key_env),
-        "model_base_url": os.getenv(
-            "MODEL_BASE_URL", "https://models.sjtu.edu.cn/api/v1"
-        ),
+        "model_base_url": os.getenv("MODEL_BASE_URL", "https://models.sjtu.edu.cn/api/v1"),
         "serper_api_key": _credential_is_configured("SERPER_API_KEY"),
         "shoppingbench_search_online": search_online,
         "shoppingbench_search_error": search_error,

@@ -16,7 +16,7 @@ build/
 dist/
 
 # ── Benchmark 运行产物（traces / scorer / 报告） ──
-artifacts/
+/artifacts
 
 # ── 派生数据：SFT / GRPO 训练集 ──
 data/sft-*/
@@ -37,7 +37,21 @@ data/seeds/
 logs/
 
 # ── 诊断脚本（临时） ──
-scripts/
+/scripts/*
+!/scripts/sanitize_jsonl.py
+!/scripts/run_local_eval.sh
+!/scripts/collect_taskbank_qwen_v1.sh
+/output
+.env.*
+!.env.example
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+/models/
+*.pem
+*.key
 
 # ── 工具缓存 ──
 .pytest_cache/

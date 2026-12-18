@@ -2,9 +2,9 @@
   "task": "shop",
   "total": 20,
   "resume": true,
-  "synthesize_prompt_file": "/mnt/pool/wbr/code/ShoppingBench/src/agent/prompt/synthesize.md",
-  "documents_file": "/mnt/pool/wbr/code/ShoppingBench/resources/documents.jsonl",
-  "synthesize_file": "/mnt/pool/wbr/code/shopgraph-shoppingbench/data/raw-pilot-shop-voucher-v1/shop/raw.jsonl",
+  "synthesize_prompt_file": "../ShoppingBench/src/agent/prompt/synthesize.md",
+  "documents_file": "../ShoppingBench/resources/documents.jsonl",
+  "synthesize_file": "output/raw-pilot-shop-voucher-v1/shop/raw.jsonl",
   "model_config": {
     "model": "deepseek-chat",
     "temperature": 0.2,
