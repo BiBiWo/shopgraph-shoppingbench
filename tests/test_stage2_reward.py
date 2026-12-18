@@ -1,6 +1,6 @@
 import pytest
 
-from shopgraph.grpo.stage2_reward import best_coverage, evidence_and_cost, stage2_reward
+from shopgraph.experiments.stage2_reward import best_coverage, evidence_and_cost, stage2_reward
 
 
 def item(pid, shop="a", price=10):

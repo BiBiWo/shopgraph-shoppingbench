@@ -1,4 +1,4 @@
-from shopgraph.reward import score_trace
+from shopgraph.reward.scorer import score_trace
 
 
 def test_extra_product_cannot_turn_partial_basket_into_success():

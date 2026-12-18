@@ -2,11 +2,11 @@ import json
 
 import pytest
 
-from shopgraph.grpo.correction_train import action_score, groups, weighted_backward
+from shopgraph.experiments.correction_train import action_score, groups, weighted_backward
 
 
 def test_default_arguments_are_not_a_divergence():
-    from shopgraph.grpo.correction_data import divergence
+    from shopgraph.experiments.correction_data import divergence
 
     def action(name, **kw):
         return "<tool_call>" + json.dumps({"name": name, "arguments": kw}) + "</tool_call>"
@@ -82,7 +82,7 @@ def test_weighted_suffix_and_reference_on_tiny_qwen(tmp_path):
 
 
 def test_rehearsal_rejects_turns_over_harness_limit():
-    from shopgraph.grpo.correction_data import compatible_history
+    from shopgraph.experiments.correction_data import compatible_history
 
     def turn(*names):
         return {"role": "assistant", "tool_calls": [{"function": {"name": name}} for name in names]}
@@ -101,7 +101,7 @@ def test_checkpoint_and_dpo_chain_on_cpu(tmp_path, monkeypatch):
     from peft import LoraConfig, get_peft_model
     from transformers import Qwen2Config, Qwen2ForCausalLM
 
-    from shopgraph.grpo import correction_train as runner
+    from shopgraph.experiments import correction_train as runner
 
     config = Qwen2Config(
         vocab_size=64,

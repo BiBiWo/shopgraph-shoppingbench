@@ -1,6 +1,6 @@
 import time
 
-from shopgraph.intent import extract_intent, infer_intent
+from shopgraph.agent.intent import extract_intent, infer_intent
 
 
 def test_fallback_extracts_shoppingbench_voucher_constraints():
@@ -95,7 +95,7 @@ def test_voucher_rule_numbers_are_not_quantities():
 def test_count_hint_accepts_explicit_quantity_or_benchmark_slots_only():
     import pytest
 
-    from shopgraph.intent import requested_count_hint
+    from shopgraph.agent.intent import requested_count_hint
 
     assert requested_count_hint({"reward": [{"product_id": "a"}, {"product_id": "b"}]}) == 2
     assert requested_count_hint({"requested_count": 3}) == 3

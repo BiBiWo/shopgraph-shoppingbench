@@ -3,8 +3,8 @@ import subprocess
 import sys
 import time
 
-from shopgraph.grpo.teacher import recoverable_tasks
-from shopgraph.grpo.worker_guard import guard, parent_identity
+from shopgraph.training.replay.teacher import recoverable_tasks
+from shopgraph.training.replay.worker_guard import guard, parent_identity
 
 
 def test_only_uncompleted_infrastructure_tasks_retry_once():
@@ -30,7 +30,7 @@ def test_recovered_worker_stops_when_training_parent_dies(tmp_path, monkeypatch)
     # The local exec sandbox's /proc mount may use a different PID namespace.
     # Use the real subprocess handle for parent liveness while testing actual child termination.
     monkeypatch.setattr(
-        "shopgraph.grpo.worker_guard.parent_identity",
+        "shopgraph.training.replay.worker_guard.parent_identity",
         lambda pid: "same-start-time" if parent.poll() is None else None,
     )
     try:
@@ -61,8 +61,8 @@ def test_parent_identity_uses_start_time_and_rejects_zombies(monkeypatch):
 
 
 def test_teacher_can_use_explicit_proxy_without_contacting_network(tmp_path, monkeypatch):
-    from shopgraph.multi_teacher import Teacher
-    from shopgraph.teacher_budget import Budget
+    from shopgraph.common.teacher_budget import Budget
+    from shopgraph.data.multi_teacher import Teacher
 
     monkeypatch.setenv("TEST_TEACHER_KEY", "unit-test-placeholder")
     monkeypatch.setenv("TEST_TEACHER_URL", "https://api.openai.com/v1")
@@ -84,11 +84,11 @@ def test_teacher_can_use_explicit_proxy_without_contacting_network(tmp_path, mon
 def test_paused_teacher_never_instantiates_client_or_reserves_budget(tmp_path, monkeypatch):
     import pytest
 
-    from shopgraph.grpo.teacher import TeacherUnavailable, next_teacher_action
+    from shopgraph.training.replay.teacher import TeacherUnavailable, next_teacher_action
 
     def unexpected_call(*args, **kwargs):
         raise AssertionError("paused teacher must not reach network client or budget")
 
-    monkeypatch.setattr("shopgraph.grpo.teacher.Teacher", unexpected_call)
+    monkeypatch.setattr("shopgraph.training.replay.teacher.Teacher", unexpected_call)
     with pytest.raises(TeacherUnavailable):
         next_teacher_action({"requests_paused": True}, tmp_path, "task", None, [], time.time() + 60)

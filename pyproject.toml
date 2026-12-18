@@ -19,10 +19,10 @@ dependencies = [
 
 [project.scripts]
 shopgraph = "shopgraph.cli:main"
-shopgraph-sft = "shopgraph.sft:main"
-shopgraph-local-rollout = "shopgraph.local_rollout:main"
-shopgraph-grpo = "shopgraph.grpo.train:main"
-shopgraph-train = "shopgraph.grpo.enhanced_run:main"
+shopgraph-sft = "shopgraph.training.sft.train:main"
+shopgraph-local-rollout = "shopgraph.training.rollout:main"
+shopgraph-grpo = "shopgraph.training.grpo.train:main"
+shopgraph-train = "shopgraph.training.pipeline:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3", "ruff>=0.8"]

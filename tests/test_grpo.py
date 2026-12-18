@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from shopgraph.grpo.core import clipped_grpo_loss, group_advantages
+from shopgraph.training.grpo.core import clipped_grpo_loss, group_advantages
 
 
 def _rollout(task_id, reward, valid=True):

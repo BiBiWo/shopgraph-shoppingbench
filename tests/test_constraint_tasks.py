@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from shopgraph.constraint_tasks import (
+from shopgraph.data.constraint_tasks import (
     _price_constraint,
     _title_hint,
     build_constraint_tasks,

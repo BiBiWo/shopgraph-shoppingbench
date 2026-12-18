@@ -1,4 +1,4 @@
-from shopgraph.rate_limit import SharedFileRateLimiter
+from shopgraph.common.rate_limit import SharedFileRateLimiter
 
 
 def test_shared_limiter_reserves_slots_across_instances(tmp_path):

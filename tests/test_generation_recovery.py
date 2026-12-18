@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from shopgraph.local_rollout import LocalShoppingAgent, prepare_rollout_output
+from shopgraph.training.rollout import LocalShoppingAgent, prepare_rollout_output
 
 SEARCH = '<tool_call>{"name":"find_product","arguments":{"q":"shoes"}}</tool_call>'
 SECOND_SEARCH = '<tool_call>{"name":"find_product","arguments":{"q":"boots"}}</tool_call>'
@@ -154,7 +154,7 @@ def test_second_length_stop_rejects_entire_incomplete_turn(torch):
     ],
 )
 def test_tool_call_boundary_stops_only_for_complete_allowed_batches(torch, pieces, stops):
-    from shopgraph.local_rollout import ToolCallBoundary
+    from shopgraph.agent.actions import ToolCallBoundary
 
     tokenizer = ScriptedTokenizer(torch, pieces)
     boundary = ToolCallBoundary(tokenizer, len(tokenizer.prompt), max_calls=2)

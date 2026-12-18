@@ -1,6 +1,6 @@
 import json
 
-from shopgraph.synthesis import (
+from shopgraph.data.synthesis import (
     ShoppingBenchSynthesisBuilder,
     load_catalog_products,
     retrieval_targets,

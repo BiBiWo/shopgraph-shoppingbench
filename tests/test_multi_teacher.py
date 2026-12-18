@@ -2,9 +2,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from shopgraph.artifacts import append_jsonl
-from shopgraph.multi_teacher import eligibility, prepare
-from shopgraph.teacher_budget import Budget, BudgetExhausted, validate_teacher
+from shopgraph.common.artifacts import append_jsonl
+from shopgraph.common.teacher_budget import Budget, BudgetExhausted, validate_teacher
+from shopgraph.data.multi_teacher import eligibility, prepare
 
 
 def test_budget_concurrent_and_unknown_calls_remain_reserved(tmp_path):
@@ -79,7 +79,7 @@ def test_budget_missing_usage_keeps_reservation(tmp_path):
 def test_graph_rules_only_does_not_extract_teacher_intent():
     from langchain_core.messages import AIMessage
 
-    from shopgraph.graph import build_shop_graph
+    from shopgraph.agent.graph import build_shop_graph
 
     class Model:
         def bind_tools(self, *args, **kwargs):

@@ -1,4 +1,5 @@
-from shopgraph.grpo.credit import preference_pair
+from shopgraph.agent.actions import serialized_action
+from shopgraph.experiments.credit import preference_pair
 
 
 def result(success, valid=True):
@@ -21,8 +22,8 @@ def test_credit_requires_reliable_terminal_difference():
 def test_intervention_replays_real_observations_and_rejects_changed_state(monkeypatch):
     import pytest
 
-    from shopgraph.grpo.credit import InterventionAgent, serialized_action
-    from shopgraph.local_rollout import LocalShoppingAgent
+    from shopgraph.experiments.credit import InterventionAgent
+    from shopgraph.training.rollout import LocalShoppingAgent
 
     class Client:
         changed = False
@@ -67,7 +68,7 @@ def test_intervention_replays_real_observations_and_rejects_changed_state(monkey
 
 
 def test_pivot_reserves_student_turns_and_targets_repetition():
-    from shopgraph.grpo.credit import branch_pivot, serialized_action
+    from shopgraph.experiments.credit import branch_pivot
 
     events = [
         {

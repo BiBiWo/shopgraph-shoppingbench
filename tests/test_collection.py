@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from shopgraph.collection import acceptance_reasons, build_sft_artifacts, label_trace
-from shopgraph.dataset import stable_task_id
+from shopgraph.data.collection import acceptance_reasons, build_sft_artifacts, label_trace
+from shopgraph.data.dataset import stable_task_id
 
 
 def _write_jsonl(path, rows):

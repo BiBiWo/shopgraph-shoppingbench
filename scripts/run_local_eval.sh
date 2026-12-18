@@ -40,7 +40,7 @@ elif [[ -n "$(find "$run/." -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
     exit 2
 fi
 
-exec "$python_bin" -u -m shopgraph.local_rollout \
+exec "$python_bin" -u -m shopgraph.training.rollout \
     --model-path "$model" --dataset "$dataset" \
     --output "$run/traces.jsonl" --official-output "$run/official.jsonl" \
     --generation-policy bounded-v1 --group-size 1 \

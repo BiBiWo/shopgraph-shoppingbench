@@ -1,7 +1,7 @@
 import json
 
-from shopgraph.dataset import stable_task_id
-from shopgraph.grpo.data import prepare_grpo_artifacts
+from shopgraph.data.dataset import stable_task_id
+from shopgraph.training.grpo.data import prepare_grpo_artifacts
 
 
 def _write(path, rows):
@@ -90,6 +90,6 @@ def test_curriculum_changes_only_training_reward_and_filters_invalid(tmp_path):
 
 
 def test_curriculum_round_boundaries():
-    from shopgraph.grpo.reward_curriculum import reward_phase
+    from shopgraph.reward.curriculum import reward_phase
 
     assert [reward_phase(i, 5) for i in range(1, 6)] == ["SUM", "SUM", "MACRO", "MACRO", "SUCCESS"]

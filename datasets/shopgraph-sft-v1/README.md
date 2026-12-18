@@ -43,7 +43,7 @@ for message in row["messages"]:
 
 [示例轨迹](voucher-example.json) 有 **7 轮 assistant 输出、9 次工具调用**。首轮同时搜索三件商品，训练时整轮作为一个预测目标。最后两轮先提交超预算的组合，收到拒绝反馈后再换掉冰袋。
 
-[训练代码](../../src/shopgraph/sft.py) 在每个 assistant 轮次构建一个前缀样本。历史 token 的标签置为 `-100`，只监督当前回复。超过长度限制的样本会跳过，因此 4,256 是分词与长度过滤前的候选数。
+[训练代码](../../src/shopgraph/training/sft/train.py) 在每个 assistant 轮次构建一个前缀样本。历史 token 的标签置为 `-100`，只监督当前回复。超过长度限制的样本会跳过，因此 4,256 是分词与长度过滤前的候选数。
 
 ## 来源与筛选
 

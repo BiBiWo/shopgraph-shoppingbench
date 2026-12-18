@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from shopgraph.local_rollout import (
+from shopgraph.agent.actions import parse_tool_call
+from shopgraph.training.rollout import (
     LocalShoppingAgent,
     completed_samples,
-    parse_tool_call,
     prepare_rollout_output,
     row_task_id,
     write_official_rollouts,

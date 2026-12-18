@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from shopgraph.dataset import (
+from shopgraph.data.dataset import (
     build_product_seed_dataset,
     build_product_task_splits,
     build_split_manifest,

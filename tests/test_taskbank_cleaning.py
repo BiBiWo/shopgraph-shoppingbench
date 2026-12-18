@@ -1,6 +1,6 @@
 import json
 
-from shopgraph.taskbank_cleaning import clean_taskbank
+from shopgraph.data.cleaning import clean_taskbank
 
 
 def _jsonl(path, rows):

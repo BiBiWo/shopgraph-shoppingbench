@@ -3,16 +3,16 @@ import json
 import httpx
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from shopgraph.artifacts import trace_record, validate_canonical_trajectory
-from shopgraph.client import ShoppingBenchClient
-from shopgraph.graph import build_shop_graph
-from shopgraph.harness import (
+from shopgraph.agent.graph import build_shop_graph
+from shopgraph.agent.harness import (
     SessionHandle,
     ShoppingSession,
     compact_messages,
     project_observation,
 )
-from shopgraph.tools import build_tools
+from shopgraph.common.artifacts import trace_record, validate_canonical_trajectory
+from shopgraph.environment.client import ShoppingBenchClient
+from shopgraph.environment.tools import build_tools
 
 
 def test_action_guard_blocks_details_never_seen_in_search():

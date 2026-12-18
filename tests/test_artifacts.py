@@ -1,6 +1,6 @@
 from langchain_core.messages import HumanMessage
 
-from shopgraph.artifacts import official_rollout_record, trace_record
+from shopgraph.common.artifacts import official_rollout_record, trace_record
 
 
 def test_official_export_contains_recommend_product_shape():

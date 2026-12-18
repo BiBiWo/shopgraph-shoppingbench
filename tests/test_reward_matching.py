@@ -1,4 +1,4 @@
-from shopgraph.grpo.matching import maximum_assignment
+from shopgraph.reward.matching import maximum_assignment
 
 
 def test_reversed_products_match_without_reusing_slots():
@@ -14,8 +14,8 @@ def test_assignment_finds_global_solution_and_handles_missing_products():
 
 
 def test_enhanced_reward_fixes_order_but_keeps_basket_checks():
-    from shopgraph.grpo.reward_curriculum import curriculum_reward
-    from shopgraph.reward import score_trace
+    from shopgraph.reward.curriculum import curriculum_reward
+    from shopgraph.reward.scorer import score_trace
 
     products = [
         {"product_id": "b", "shop_id": "same", "title": "boots"},

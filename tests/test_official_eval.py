@@ -1,4 +1,4 @@
-from shopgraph.official_eval import parse_official_metrics
+from shopgraph.evaluation.official import parse_official_metrics
 
 
 def test_parse_official_metrics():

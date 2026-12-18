@@ -111,11 +111,11 @@ flowchart LR
 
 | 目录或入口 | 用途 |
 | --- | --- |
-| [src/shopgraph/graph.py](src/shopgraph/graph.py) · [baseline.py](src/shopgraph/baseline.py) | LangGraph 执行流程和 ReAct 对照实现 |
-| [tools.py](src/shopgraph/tools.py) · [client.py](src/shopgraph/client.py) | 定义工具参数，将搜索和详情查询转换为 HTTP GET 请求 |
-| [harness.py](src/shopgraph/harness.py) · [verifier.py](src/shopgraph/verifier.py) | 跟踪搜索、查看和推荐记录，核对购物篮约束 |
-| [collection.py](src/shopgraph/collection.py) · [sft.py](src/shopgraph/sft.py) | 筛选教师轨迹、按轮次拆分监督样本、训练 LoRA |
-| [local_rollout.py](src/shopgraph/local_rollout.py) · [reward.py](src/shopgraph/reward.py) · [grpo/](src/shopgraph/grpo/) | 本地模型采样、规则评分和 GRPO 更新 |
+| [src/shopgraph/agent/graph.py](src/shopgraph/agent/graph.py) · [baseline.py](src/shopgraph/agent/baseline.py) | LangGraph 执行流程和 ReAct 对照实现 |
+| [tools.py](src/shopgraph/environment/tools.py) · [client.py](src/shopgraph/environment/client.py) | 定义工具参数，将搜索和详情查询转换为 HTTP GET 请求 |
+| [harness.py](src/shopgraph/agent/harness.py) · [verifier.py](src/shopgraph/environment/verifier.py) | 跟踪搜索、查看和推荐记录，核对购物篮约束 |
+| [collection.py](src/shopgraph/data/collection.py) · [sft/train.py](src/shopgraph/training/sft/train.py) | 筛选教师轨迹、按轮次拆分监督样本、训练 LoRA |
+| [rollout.py](src/shopgraph/training/rollout.py) · [scorer.py](src/shopgraph/reward/scorer.py) · [training/grpo/](src/shopgraph/training/grpo/) | 本地模型采样、规则评分和 GRPO 更新 |
 | [datasets/](datasets/shopgraph-sft-v1/) · [评测图表](docs/results/success-by-stage.svg) | SFT 数据与三类任务的成功率对比 |
 | [configs/](configs/) · [tests/](tests/) | 任务配置与离线测试 |
 

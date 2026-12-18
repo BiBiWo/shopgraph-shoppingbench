@@ -1,4 +1,4 @@
-from shopgraph.reward import score_trace
+from shopgraph.reward.scorer import score_trace
 
 
 def test_reward_success_dominates_shaping():

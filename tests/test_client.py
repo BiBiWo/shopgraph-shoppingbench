@@ -2,7 +2,7 @@ import json
 
 import httpx
 
-from shopgraph.client import ShoppingBenchClient
+from shopgraph.environment.client import ShoppingBenchClient
 
 
 def test_client_matches_shoppingbench_http_contract():

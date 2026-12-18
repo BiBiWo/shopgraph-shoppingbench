@@ -1,6 +1,10 @@
 from pathlib import Path
 
-from shopgraph.doctor import _credential_is_configured, _product_data_status, environment_status
+from shopgraph.common.doctor import (
+    _credential_is_configured,
+    _product_data_status,
+    environment_status,
+)
 
 
 def test_product_data_status_detects_git_lfs_pointer(tmp_path: Path):
@@ -24,8 +28,8 @@ def test_environment_status_detects_bundled_java(tmp_path: Path, monkeypatch):
     java = tmp_path / ".conda-env/bin/java"
     java.parent.mkdir(parents=True)
     java.touch()
-    monkeypatch.setattr("shopgraph.doctor.shutil.which", lambda _name: None)
-    monkeypatch.setattr("shopgraph.doctor.httpx.get", lambda *args, **kwargs: _OkResponse())
+    monkeypatch.setattr("shopgraph.common.doctor.shutil.which", lambda _name: None)
+    monkeypatch.setattr("shopgraph.common.doctor.httpx.get", lambda *args, **kwargs: _OkResponse())
 
     assert environment_status("http://127.0.0.1:5631", tmp_path)["java"] is True
 
@@ -44,7 +48,7 @@ def test_placeholder_credential_is_not_configured(monkeypatch):
 def test_environment_status_uses_selected_model_key(monkeypatch):
     monkeypatch.setenv("MODEL_API_KEY_ENV", "SCHOOL_API_KEY")
     monkeypatch.setenv("SCHOOL_API_KEY", "configured")
-    monkeypatch.setattr("shopgraph.doctor.httpx.get", lambda *args, **kwargs: _OkResponse())
+    monkeypatch.setattr("shopgraph.common.doctor.httpx.get", lambda *args, **kwargs: _OkResponse())
 
     status = environment_status("http://127.0.0.1:5631")
 

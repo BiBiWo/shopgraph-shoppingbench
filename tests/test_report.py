@@ -1,6 +1,6 @@
 import json
 
-from shopgraph.report import failure_reasons, summarize, write_comparison_report
+from shopgraph.evaluation.report import failure_reasons, summarize, write_comparison_report
 
 
 def test_summary_classifies_operational_failures():
@@ -49,7 +49,7 @@ def test_report_writes_html_and_json(tmp_path):
 
 
 def test_load_jsonl_preserves_unicode_line_separator_inside_string(tmp_path):
-    from shopgraph.report import load_jsonl
+    from shopgraph.evaluation.report import load_jsonl
 
     path = tmp_path / "unicode.jsonl"
     path.write_text(json.dumps({"query": "left\u2028right"}, ensure_ascii=False) + "\n")

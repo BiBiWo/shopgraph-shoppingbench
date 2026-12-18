@@ -5,8 +5,9 @@ import time
 
 import httpx
 
-from shopgraph import cli
-from shopgraph.rate_limit import SharedFileRateLimiter
+from shopgraph.cli import parser
+from shopgraph.commands import run
+from shopgraph.common.rate_limit import SharedFileRateLimiter
 
 
 class _BrokenAgent:
@@ -29,7 +30,7 @@ class _FlakyAgent:
 def test_model_uses_sjtu_timeout_and_rate_limit(monkeypatch):
     captured = {}
     monkeypatch.setenv("TEST_MODEL_KEY", "configured")
-    monkeypatch.setattr(cli, "ChatOpenAI", lambda **kwargs: captured.update(kwargs) or kwargs)
+    monkeypatch.setattr(run, "ChatOpenAI", lambda **kwargs: captured.update(kwargs) or kwargs)
     args = argparse.Namespace(
         api_key_env="TEST_MODEL_KEY",
         model="qwen",
@@ -41,7 +42,7 @@ def test_model_uses_sjtu_timeout_and_rate_limit(monkeypatch):
         model_retries=2,
     )
 
-    cli._model(args)
+    run._model(args)
 
     assert isinstance(captured["timeout"], httpx.Timeout)
     assert captured["timeout"].connect == 30
@@ -60,7 +61,7 @@ def test_model_uses_sjtu_timeout_and_rate_limit(monkeypatch):
 
 
 def test_default_task_deadline_bounds_recovery_time():
-    args = cli.parser().parse_args(["run", "find shoes"])
+    args = parser().parse_args(["run", "find shoes"])
 
     assert args.task_timeout == 240
     assert args.model_timeout == 90
@@ -72,17 +73,17 @@ def test_fallback_model_is_used_after_first_attempt():
         model="deepseek-chat", fallback_model="qwen", task_timeout=60, fallback_task_timeout=300
     )
 
-    assert cli._attempt_args(args, 0) is args
-    assert cli._attempt_args(args, 1).model == "qwen"
-    assert cli._attempt_args(args, 1).task_timeout == 300
+    assert run._attempt_args(args, 0) is args
+    assert run._attempt_args(args, 1).model == "qwen"
+    assert run._attempt_args(args, 1).task_timeout == 300
     assert args.model == "deepseek-chat"
 
 
 def test_benchmark_records_per_task_errors(tmp_path, monkeypatch, capsys):
     dataset = tmp_path / "tasks.jsonl"
     dataset.write_text(json.dumps({"task_id": "t1", "query": "q"}) + "\n")
-    monkeypatch.setattr(cli, "_agent", lambda *_args: _BrokenAgent())
-    monkeypatch.setattr(cli, "ShoppingBenchClient", lambda *_args: _Client())
+    monkeypatch.setattr(run, "_agent", lambda *_args: _BrokenAgent())
+    monkeypatch.setattr(run, "ShoppingBenchClient", lambda *_args: _Client())
     args = argparse.Namespace(
         task_type="product",
         agent="shopgraph",
@@ -96,7 +97,7 @@ def test_benchmark_records_per_task_errors(tmp_path, monkeypatch, capsys):
         task_timeout=None,
     )
 
-    cli.benchmark(args)
+    run.benchmark(args)
 
     trace = json.loads((tmp_path / "out/product.shopgraph.traces.jsonl").read_text())
     assert trace["task_id"] == "t1"
@@ -110,7 +111,7 @@ def test_benchmark_records_per_task_errors(tmp_path, monkeypatch, capsys):
 
 def test_task_retry_recovers_transient_model_errors():
     agent = _FlakyAgent()
-    state, attempts, error = cli._run_task_with_retries(
+    state, attempts, error = run._run_task_with_retries(
         agent, "q", "product", "id", retries=3, backoff=0, sleep=lambda _: None
     )
     assert error is None
@@ -122,19 +123,19 @@ def test_transient_model_error_accepts_restored_remote_5xx_status():
     remote_error = type("UnknownProviderError", (RuntimeError,), {})("gateway failed")
     remote_error.status_code = 503
 
-    assert cli._transient_model_error(remote_error)
+    assert run._transient_model_error(remote_error)
 
 
 def test_fatal_collection_error_stops_auth_and_balance_failures():
     error = type("ProviderError", (RuntimeError,), {})()
     error.status_code = 402
 
-    assert cli._fatal_collection_error(error)
-    assert not cli._fatal_collection_error(None)
+    assert run._fatal_collection_error(error)
+    assert not run._fatal_collection_error(None)
 
 
 def test_error_message_redacts_provider_api_key_echo():
-    assert "secret" not in cli._safe_error_message(Exception("api_key: secret, rate limited"))
+    assert "secret" not in run._safe_error_message(Exception("api_key: secret, rate limited"))
 
 
 def test_benchmark_resume_skips_an_interrupted_jsonl_record(tmp_path, monkeypatch):
@@ -143,8 +144,8 @@ def test_benchmark_resume_skips_an_interrupted_jsonl_record(tmp_path, monkeypatc
     out = tmp_path / "out"
     out.mkdir()
     (out / "product.shopgraph.traces.jsonl").write_text('{"query": "partial')
-    monkeypatch.setattr(cli, "_agent", lambda *_args: _BrokenAgent())
-    monkeypatch.setattr(cli, "ShoppingBenchClient", lambda *_args: _Client())
+    monkeypatch.setattr(run, "_agent", lambda *_args: _BrokenAgent())
+    monkeypatch.setattr(run, "ShoppingBenchClient", lambda *_args: _Client())
     args = argparse.Namespace(
         task_type="product",
         agent="shopgraph",
@@ -157,7 +158,7 @@ def test_benchmark_resume_skips_an_interrupted_jsonl_record(tmp_path, monkeypatc
         retry_backoff=0,
         task_timeout=None,
     )
-    cli.benchmark(args)
+    run.benchmark(args)
     assert '"task_id": "t1"' in (out / "product.shopgraph.traces.jsonl").read_text()
 
 
@@ -170,8 +171,8 @@ def test_benchmark_stops_retrying_after_error_attempt_cap(tmp_path, monkeypatch)
     (out / "product.shopgraph.traces.jsonl").write_text(
         json.dumps(trace) + "\n" + json.dumps(trace) + "\n"
     )
-    monkeypatch.setattr(cli, "_agent", lambda *_args: _BrokenAgent())
-    monkeypatch.setattr(cli, "ShoppingBenchClient", lambda *_args: _Client())
+    monkeypatch.setattr(run, "_agent", lambda *_args: _BrokenAgent())
+    monkeypatch.setattr(run, "ShoppingBenchClient", lambda *_args: _Client())
     args = argparse.Namespace(
         task_type="product",
         agent="shopgraph",
@@ -187,7 +188,7 @@ def test_benchmark_stops_retrying_after_error_attempt_cap(tmp_path, monkeypatch)
         task_timeout=None,
     )
 
-    cli.benchmark(args)
+    run.benchmark(args)
 
     assert len((out / "product.shopgraph.traces.jsonl").read_text().splitlines()) == 2
 
@@ -212,8 +213,8 @@ def test_benchmark_excludes_only_verified_external_successes(tmp_path, monkeypat
         )
         + "\n"
     )
-    monkeypatch.setattr(cli, "_agent", lambda *_args: _BrokenAgent())
-    monkeypatch.setattr(cli, "ShoppingBenchClient", lambda *_args: _Client())
+    monkeypatch.setattr(run, "_agent", lambda *_args: _BrokenAgent())
+    monkeypatch.setattr(run, "ShoppingBenchClient", lambda *_args: _Client())
     args = argparse.Namespace(
         task_type="product",
         agent="shopgraph",
@@ -228,7 +229,7 @@ def test_benchmark_excludes_only_verified_external_successes(tmp_path, monkeypat
         task_timeout=None,
     )
 
-    cli.benchmark(args)
+    run.benchmark(args)
 
     trace = json.loads((tmp_path / "out/product.shopgraph.traces.jsonl").read_text())
     assert trace["task_id"] == "retry"
@@ -239,7 +240,7 @@ def test_task_deadline_stops_hung_attempt():
         def invoke(self, *_args, **_kwargs):
             time.sleep(1)
 
-    state, attempts, error = cli._run_task_with_retries(
+    state, attempts, error = run._run_task_with_retries(
         SlowAgent(),
         "q",
         "product",
@@ -250,9 +251,27 @@ def test_task_deadline_stops_hung_attempt():
     )
     assert state is None
     assert attempts == 1
-    assert isinstance(error, cli.TaskDeadlineError)
+    assert isinstance(error, run.TaskDeadlineError)
 
 
 class _Client:
     def close(self):
         pass
+
+
+def test_console_scripts_resolve_to_importable_functions():
+    import importlib
+    import tomllib
+    from pathlib import Path
+
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())["project"]
+    assert set(project["scripts"]) == {
+        "shopgraph",
+        "shopgraph-sft",
+        "shopgraph-local-rollout",
+        "shopgraph-grpo",
+        "shopgraph-train",
+    }
+    for entry in project["scripts"].values():
+        module, function = entry.split(":")
+        assert callable(getattr(importlib.import_module(module), function))

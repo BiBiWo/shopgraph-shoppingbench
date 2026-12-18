@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from shopgraph.sft import load_examples, training_messages
+from shopgraph.training.sft.train import load_examples, training_messages
 
 
 class FakeTokenizer:
@@ -93,3 +93,32 @@ def test_training_messages_removes_teacher_rationale_before_a_tool_call():
 
     assert messages[2]["content"] is None
     assert messages[2]["tool_calls"] == [{"id": "x"}]
+
+
+def test_teacher_replay_counts_action_tokens_and_masks_prompt(tmp_path):
+    from types import SimpleNamespace
+
+    from shopgraph.data.collection import sft_row
+    from shopgraph.training.records import write_rows
+    from shopgraph.training.replay.data import prepare_replay
+
+    teacher = {
+        "task_id": "teacher",
+        "task_type": "product",
+        "messages": [
+            {"role": "user", "content": "find shoes"},
+            {"role": "assistant", "content": "action"},
+        ],
+    }
+    old_sft = tmp_path / "old.jsonl"
+    write_rows(old_sft, [sft_row(dict(teacher, task_id=str(i))) for i in range(6)])
+    args = SimpleNamespace(old_sft=old_sft, max_length=64)
+    count, path = prepare_replay([teacher], FakeTokenizer(), tmp_path, args, float("inf"))
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+
+    assert count == 1
+    assert [row["source"] for row in rows] == ["new_teacher"] + ["old_replay"] * 3
+    assert len({row["task_id"] for row in rows}) == 4
+    for row in rows:
+        assert row["prompt_ids"] and len(row["action_ids"]) == 1
+        assert -100 not in row["action_ids"]

@@ -1,6 +1,6 @@
 import pytest
 
-from shopgraph.grpo.enhanced_run import training_order
+from shopgraph.training.pipeline import training_order
 
 
 def task(i):
@@ -26,7 +26,7 @@ def test_new_task_order_is_balanced_and_excludes_test_products():
 
 def test_chunked_log_probs_preserve_gradients():
     torch = pytest.importorskip("torch")
-    from shopgraph.grpo.core import token_log_probs
+    from shopgraph.training.grpo.core import token_log_probs
 
     logits = torch.randn(1, 132, 9, requires_grad=True)
     ids = torch.randint(0, 9, (1, 132))
@@ -41,7 +41,7 @@ def test_chunked_log_probs_preserve_gradients():
 def test_behavior_log_probs_match_huggingface_repetition_processor():
     torch = pytest.importorskip("torch")
     transformers = pytest.importorskip("transformers")
-    from shopgraph.grpo.core import token_log_probs
+    from shopgraph.training.grpo.core import token_log_probs
 
     torch.manual_seed(42)
     logits = torch.randn(2, 132, 9, requires_grad=True)
@@ -69,7 +69,7 @@ def test_behavior_log_probs_match_huggingface_repetition_processor():
 
 
 def test_only_inflight_partial_append_can_be_excluded(tmp_path):
-    from shopgraph.grpo.enhanced_run import saved_traces
+    from shopgraph.training.records import saved_traces
 
     path = tmp_path / "traces.jsonl"
     path.write_bytes(b'{"task_id":"a"}\n{"task_id":')
@@ -85,7 +85,7 @@ def test_stage_failure_stops_instead_of_silently_using_old_adapter(tmp_path):
     import time
     from types import SimpleNamespace
 
-    from shopgraph.grpo.enhanced_run import Run
+    from shopgraph.training.pipeline import Run
 
     run = Run(SimpleNamespace(output_dir=tmp_path, hours=6, adapter_path=tmp_path / "initial"))
     with pytest.raises(RuntimeError, match="stage broken failed"):
@@ -106,7 +106,8 @@ def test_five_cycle_orchestration_never_runs_initial_evaluation(
     import json
     from types import SimpleNamespace
 
-    from shopgraph.grpo.enhanced_run import Run, write_rows
+    from shopgraph.training.pipeline import Run
+    from shopgraph.training.records import write_rows
 
     if use_teacher:
         pytest.importorskip("transformers")
@@ -144,7 +145,7 @@ def test_five_cycle_orchestration_never_runs_initial_evaluation(
     updated = []
 
     def update(module, arguments, name, deadline):
-        assert module == "shopgraph.grpo.train"
+        assert module == "shopgraph.training.grpo.train"
         opts = {
             key: arguments[i + 1]
             for i, key in enumerate(arguments)
@@ -213,3 +214,40 @@ def test_five_cycle_orchestration_never_runs_initial_evaluation(
         for i in range(1, 6)
     ]
     assert phases == ["SUM", "SUM", "MACRO", "MACRO", "SUCCESS"]
+
+
+def test_training_subprocesses_expose_cli_entry_points(tmp_path, monkeypatch):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    from shopgraph.training.pipeline import Run
+
+    args = SimpleNamespace(
+        output_dir=tmp_path,
+        model_path=tmp_path / "model",
+        hours=6,
+        adapter_path=tmp_path / "initial",
+        base_url="http://unused.example",
+        max_length=32768,
+        teacher_config=tmp_path / "teacher.json",
+    )
+    run = Run(args)
+    calls = []
+
+    def command(module, arguments, name, deadline):
+        assert callable(import_module(module).main)
+        calls.append(module)
+        return False
+
+    monkeypatch.setattr(run, "command", command)
+    run.sample(tmp_path / "tasks", tmp_path / "samples", 12, 4, run.deadline, 1)
+    run.update_policy(1, tmp_path, run.deadline)
+    run.auxiliary(tmp_path / "sources", tmp_path / "tasks", None)
+    run.aux_update("sft", tmp_path / "examples", run.deadline)
+    assert calls == [
+        "shopgraph.training.rollout",
+        "shopgraph.training.grpo.train",
+        "shopgraph.experiments.branch_run",
+        "shopgraph.training.replay.auxiliary",
+    ]
+    assert run.adapter == args.adapter_path

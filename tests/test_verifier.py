@@ -1,5 +1,5 @@
-from shopgraph.domain import Candidate, IntentSpec, ProductRequirement, VoucherSpec
-from shopgraph.verifier import verify_selection
+from shopgraph.common.domain import Candidate, IntentSpec, ProductRequirement, VoucherSpec
+from shopgraph.environment.verifier import verify_selection
 
 
 def test_verifier_accepts_same_shop_purchase_under_discounted_budget():

@@ -1,6 +1,22 @@
 # 阶段式 GRPO
 
-`shopgraph-train` 串联学生采样、评分、困难题回流、LoRA 更新和最终评测。单独更新已采集的数据可用 `shopgraph-grpo`。调度代码见 [enhanced_run.py](../src/shopgraph/grpo/enhanced_run.py)。
+`shopgraph-train` 串联学生采样、评分、困难题回流、LoRA 更新和最终评测。单独更新已采集的数据可用 `shopgraph-grpo`。调度代码见 [pipeline.py](../src/shopgraph/training/pipeline.py)。
+
+## 从哪读起
+
+1. 从 [Run.execute](../src/shopgraph/training/pipeline.py) 看五轮训练顺序。每轮的题目选择、采样、过滤和更新集中在同一个文件的 `run_round`。
+2. 从 [rollout](../src/shopgraph/training/rollout.py) 看一次推荐如何产生。[工具调用解析](../src/shopgraph/agent/actions.py) 和 [购物篮校验](../src/shopgraph/environment/verifier.py) 决定模型能看到什么反馈。
+3. [整题评分](../src/shopgraph/reward/scorer.py) 计算任务是否成功。[训练数据准备](../src/shopgraph/training/grpo/data.py) 选用阶段奖励，随后由 [core.py](../src/shopgraph/training/grpo/core.py) 计算组内优势和损失。[train.py](../src/shopgraph/training/grpo/train.py) 负责更新 LoRA。
+4. [training/replay](../src/shopgraph/training/replay/) 管理困难题、教师轨迹和历史示范。[experiments](../src/shopgraph/experiments/) 单独存放反事实分支、加权纠错和后续奖励实验。启用教师配置时调度器会尝试分支采样，产生有效偏好对才会触发 DPO。常规五轮训练不会自动执行加权纠错或第二阶段奖励。
+
+原有命令行名称保持不变。使用 `python -m` 的脚本可按下表迁移，更新后先按下节重新安装项目。
+
+| 命令 | 原模块 | 当前模块 |
+| --- | --- | --- |
+| `shopgraph-sft` | `shopgraph.sft` | `shopgraph.training.sft.train` |
+| `shopgraph-local-rollout` | `shopgraph.local_rollout` | `shopgraph.training.rollout` |
+| `shopgraph-grpo` | `shopgraph.grpo.train` | `shopgraph.training.grpo.train` |
+| `shopgraph-train` | `shopgraph.grpo.enhanced_run` | `shopgraph.training.pipeline` |
 
 ## 准备与启动
 
@@ -23,7 +39,7 @@ export SHOPGRAPH_EMBEDDING_MODEL=models/Qwen3-Embedding-0.6B
 
 首轮采 12 道新题，之后每轮 10 道新题，另从失败池选最多 2 道重新采样。每题 4 条学生轨迹，五轮合计最多 52 道新题、240 条主训练轨迹。每轮可包含多个优化器步。
 
-[失败池](../src/shopgraph/grpo/failure_pool.py)按题更新。最近一组中至少 3 条有效失败才有资格回流。优先选择回流次数少、历史成功率低的题，尽量覆盖不同失败类型。基础设施异常不计为模型失败。
+[失败池](../src/shopgraph/training/replay/failure_pool.py)按题更新。最近一组中至少 3 条有效失败才有资格回流。优先选择回流次数少、历史成功率低的题，尽量覆盖不同失败类型。基础设施异常不计为模型失败。
 
 | 轮次 | 阶段 | 训练奖励 |
 | --- | --- | --- |
@@ -31,13 +47,13 @@ export SHOPGRAPH_EMBEDDING_MODEL=models/Qwen3-Embedding-0.6B
 | 3、4 | MACRO | `success + 0.4 × macro` |
 | 5 | SUCCESS | `success` |
 
-[奖励实现](../src/shopgraph/grpo/reward_curriculum.py)中，`fine` 是逐件商品约束得分的均值，商品与需求按一对一匹配。缺失的商品记零。`macro` 取购物篮完整、商品全部满足要求以及适用的同店或优惠券约束等判定的均值。`success` 是整题成功标记。组内归一化前过滤无效样本和零方差组，初始 SFT 适配器作为各轮 KL 参考策略。
+[奖励实现](../src/shopgraph/reward/curriculum.py)中，`fine` 是逐件商品约束得分的均值，商品与需求按一对一匹配。缺失的商品记零。`macro` 取购物篮完整、商品全部满足要求以及适用的同店或优惠券约束等判定的均值。`success` 是整题成功标记。组内归一化前过滤无效样本和零方差组，初始 SFT 适配器作为各轮 KL 参考策略。
 
 ## 可选教师补训
 
 默认不调用教师。启用时在上述命令后同时添加 `--teacher-config local/teacher.json --old-sft local/train.jsonl`，并在环境中设置教师配置指定的密钥和接口地址。旧数据使用未压缩的 SFT 训练 JSONL。教师和学生使用同一商品服务。
 
-以下配置展示实验时的模型别名。运行前核对服务端模型可用性和 [teacher_budget.py](../src/shopgraph/teacher_budget.py) 的历史单价。预算账本是本地估算，不能代替服务端限额。
+以下配置展示实验时的模型别名。运行前核对服务端模型可用性和 [teacher_budget.py](../src/shopgraph/common/teacher_budget.py) 的历史单价。预算账本是本地估算，不能代替服务端限额。
 
 ```json
 {

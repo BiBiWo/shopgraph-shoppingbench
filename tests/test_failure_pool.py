@@ -1,6 +1,6 @@
 import pytest
 
-from shopgraph.grpo.failure_pool import FailurePool
+from shopgraph.training.replay.failure_pool import FailurePool
 
 
 def traces(tid, valid=True, success=False):

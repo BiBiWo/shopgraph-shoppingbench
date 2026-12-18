@@ -1,6 +1,6 @@
 import json
 
-from shopgraph.grpo.train import load_examples
+from shopgraph.training.grpo.train import load_examples
 
 
 class FakeTokenizer:

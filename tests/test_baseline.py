@@ -2,7 +2,7 @@ import json
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
-from shopgraph.baseline import normalize_react_result
+from shopgraph.agent.baseline import normalize_react_result
 
 
 def test_react_result_normalizes_tools_and_recommendation():

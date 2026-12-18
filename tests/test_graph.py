@@ -1,9 +1,9 @@
 import httpx
 from langchain_core.messages import AIMessage
 
-from shopgraph.client import ShoppingBenchClient
-from shopgraph.domain import IntentSpec
-from shopgraph.graph import build_shop_graph
+from shopgraph.agent.graph import build_shop_graph
+from shopgraph.common.domain import IntentSpec
+from shopgraph.environment.client import ShoppingBenchClient
 
 
 class FakeStructuredModel:
