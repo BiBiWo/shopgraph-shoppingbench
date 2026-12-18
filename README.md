@@ -14,21 +14,20 @@
 
 ## 项目简介
 
-本项目以 [ShoppingBench](https://github.com/yjwjy/ShoppingBench) 为基准，研究购物 Agent 如何根据用户对规格、店铺和预算的要求配齐商品。
+本项目以 [ShoppingBench](https://github.com/yjwjy/ShoppingBench) 为基准，研究购物 Agent 如何根据用户对规格、店铺和预算的要求推荐商品。
 
 ShoppingBench项目沙箱中的250万件商品来自阿里巴巴旗下的东南亚电商平台 [Lazada](https://www.alibabagroup.com/en-US/about-alibaba-businesses-1747704957009657856)。ShopGraph 通过沙箱的 [Flask 接口与 Lucene 索引](https://github.com/yjwjy/ShoppingBench/blob/2f4d132500d4962d7ee3143e103b93499c82aca0/src/search_engine/server.py) 搜索商品、查看详情。遇到跨店或超预算等问题时，模型可根据校验器的反馈调整推荐。
 
 | 任务 | 需要解决的问题 |
 | --- | --- |
 | **Product🛍️** | 选出同时满足属性、价格和服务要求的商品 |
-| **Shop🏪** | 找到能配齐多件商品的同一家店铺，逐件核对要求 |
+| **Shop🏪** | 在同一家店铺里选购多件商品，逐件核对要求 |
 | **Voucher🎟️** | 核算优惠券适用范围、使用门槛和折扣上限，控制实付金额 |
 
 ## 系统架构
 
 ![ShopGraph 通过 HTTP GET 搜索商品、查询详情，ShoppingBench 返回 JSON。推荐由本地校验器核验，未通过时将原因反馈给模型。](docs/shopgraph-sandbox.png)
 
-[查看 PNG 大图](docs/shopgraph-sandbox.png) · [查看 SVG 矢量图](docs/shopgraph-sandbox.svg)
 
 搜索和查看详情通过 HTTP 请求沙箱。提交推荐时，`recommend_product` 由 ShopGraph 在本地处理。通过购物篮校验后，评测器还会依据题目要求判断整单是否成功。
 
@@ -201,6 +200,6 @@ done
 >
 > 目前GRPO的设计同一条轨迹中的所有动作共享一个优势。后续计划给每个动作单独打分并做细粒度的credit分配。另外还要详细分析bad case后研究设计一些额外的惩罚来解决某些共性问题。
 
-2. **首次推荐奖励**　首次推荐即满足全部约束时额外加分，收到反馈后纠错成功仍保留完整基础分。
+2. **首次推荐奖励**　目前采取硬边界约束对于失败的推荐进行打回，下一步可对首次推荐即满足全部约束时额外加分，收到反馈后纠错成功仍保留完整基础分。
 3. **困难题回流与动作级 DPO**　针对检索、详情核验和商品组合中的失误，比较模型原动作与教师建议。将成功率差异稳定的动作配成偏好对，用于 DPO 训练。
 4. **消融实验**　固定初始权重、参数等，尝试每一轮沿用细粒度reward设计，比较首次推荐成功率、最终成功率和纠错率，看目前的rollout轨迹数目是否能支撑或者说需要阶段式reward。
