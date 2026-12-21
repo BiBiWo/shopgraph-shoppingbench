@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 404" width="1020" height="404" role="img" aria-labelledby="title desc">
   <title id="title">ShopGraph 各阶段任务成功率</title>
-  <desc id="desc">每组依次展示 Product、Shop、Voucher 和总体成功率。三阶段共用 150 道题，每类 50 道。强化学习阶段也调整了生成设置。</desc>
+  <desc id="desc">每组依次展示 Product、Shop、Voucher 和总体成功率。三阶段共用 225 道题，每类 75 道。强化学习阶段也调整了生成设置。</desc>
   <rect width="1020" height="404" rx="18" fill="#FAF9FF"/>
   <g font-family="Inter, Arial, DejaVu Sans, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif" fill="#29184B">
     <text x="30" y="43" font-size="24" font-weight="bold" text-anchor="start" fill="#271548">任务成功率</text>
@@ -30,40 +30,40 @@
     <path d="M377 82V371" stroke="#DAD1EF" stroke-dasharray="4 6"/>
     <path d="M682 82V371" stroke="#DAD1EF" stroke-dasharray="4 6"/>
     <g id="base">
-      <path d="M106.5 307V216.8q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
-    <text x="128.5" y="200.8" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">26%</text>
-      <path d="M167.5 307V283.4q0 -6 6 -6h32q6 0 6 6V307Z" fill="#8F65DD"/>
-    <text x="189.5" y="267.4" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">8%</text>
-      <path d="M228.5 307V268.6q0 -6 6 -6h32q6 0 6 6V307Z" fill="#7040C3"/>
-    <text x="250.5" y="252.6" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">12%</text>
-      <path d="M300.5 307V256.27q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
-    <text x="322.5" y="240.27" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">15.33%</text>
+      <path d="M106.5 307V204.47q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
+    <text x="128.5" y="188.47" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">29.33%</text>
+      <path d="M167.5 307V288.33q0 -6 6 -6h32q6 0 6 6V307Z" fill="#8F65DD"/>
+    <text x="189.5" y="272.33" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">6.67%</text>
+      <path d="M228.5 307V273.53q0 -6 6 -6h32q6 0 6 6V307Z" fill="#7040C3"/>
+    <text x="250.5" y="257.53" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">10.67%</text>
+      <path d="M300.5 307V255.44q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
+    <text x="322.5" y="239.44" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">15.56%</text>
     <text x="224.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">原始模型</text>
-    <text x="224.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 23 / 150 题</text>
+    <text x="224.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 35 / 225 题</text>
     </g>
     <g id="lora">
-      <path d="M411.5 307V135.4q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
-    <text x="433.5" y="119.4" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">48%</text>
-      <path d="M472.5 307V231.6q0 -6 6 -6h32q6 0 6 6V307Z" fill="#8F65DD"/>
-    <text x="494.5" y="215.6" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">22%</text>
-      <path d="M533.5 307V209.4q0 -6 6 -6h32q6 0 6 6V307Z" fill="#7040C3"/>
-    <text x="555.5" y="193.4" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">28%</text>
-      <path d="M605.5 307V192.13q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
-    <text x="627.5" y="176.13" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">32.67%</text>
+      <path d="M411.5 307V100.87q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
+    <text x="433.5" y="84.87" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">57.33%</text>
+      <path d="M472.5 307V214.33q0 -6 6 -6h32q6 0 6 6V307Z" fill="#8F65DD"/>
+    <text x="494.5" y="198.33" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">26.67%</text>
+      <path d="M533.5 307V204.47q0 -6 6 -6h32q6 0 6 6V307Z" fill="#7040C3"/>
+    <text x="555.5" y="188.47" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">29.33%</text>
+      <path d="M605.5 307V173.22q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
+    <text x="627.5" y="157.22" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">37.78%</text>
     <text x="529.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">LoRA SFT</text>
-    <text x="529.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 49 / 150 题</text>
+    <text x="529.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 85 / 225 题</text>
     </g>
     <g id="grpo">
-      <path d="M716.5 307V120.6q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
-    <text x="738.5" y="104.6" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">52%</text>
-      <path d="M777.5 307V187.2q0 -6 6 -6h32q6 0 6 6V307Z" fill="#8F65DD"/>
-    <text x="799.5" y="171.2" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">34%</text>
-      <path d="M838.5 307V216.8q0 -6 6 -6h32q6 0 6 6V307Z" fill="#7040C3"/>
-    <text x="860.5" y="200.8" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">26%</text>
-      <path d="M910.5 307V174.87q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
-    <text x="932.5" y="158.87" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">37.33%</text>
+      <path d="M716.5 307V91.00q0 -6 6 -6h32q6 0 6 6V307Z" fill="#B9A4F7"/>
+    <text x="738.5" y="75.00" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">60.00%</text>
+      <path d="M777.5 307V169.93q0 -6 6 -6h32q6 0 6 6V307Z" fill="#8F65DD"/>
+    <text x="799.5" y="153.93" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">38.67%</text>
+      <path d="M838.5 307V199.53q0 -6 6 -6h32q6 0 6 6V307Z" fill="#7040C3"/>
+    <text x="860.5" y="183.53" font-size="16" font-weight="bold" text-anchor="middle" fill="#44335E">30.67%</text>
+      <path d="M910.5 307V153.49q0 -6 6 -6h32q6 0 6 6V307Z" fill="#371878"/>
+    <text x="932.5" y="137.49" font-size="16" font-weight="bold" text-anchor="middle" fill="#371878">43.11%</text>
     <text x="834.5" y="343" font-size="21" font-weight="bold" text-anchor="middle" fill="#29184B">阶段式 GRPO</text>
-    <text x="834.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 56 / 150 题</text>
+    <text x="834.5" y="371" font-size="15" font-weight="normal" text-anchor="middle" fill="#695982">成功 97 / 225 题</text>
     </g>
   </g>
 </svg>
