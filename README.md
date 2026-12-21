@@ -35,7 +35,7 @@ ShoppingBench项目沙箱中的250万件商品来自阿里巴巴旗下的东南�
 
 ## 实验结果
 
-在 [ShoppingBench 测试题](https://github.com/yjwjy/ShoppingBench/tree/main/data)中固定抽取 **225 题**，每类 75 题。三个阶段都使用 Qwen2.5-7B-Instruct，按本项目规则判断每次推荐是否成功。
+在 [ShoppingBench 测试题](https://github.com/yjwjy/ShoppingBench/tree/main/data)中随机抽取 **225 题**固定为测试集，shop/voucher/product 每类 75 题。三个阶段都使用 Qwen2.5-7B-Instruct，按本项目规则判断每次推荐是否成功。
 
 ![按模型阶段分组的任务成功率。原始模型、LoRA SFT 和强化学习阶段的总成功率分别为 15.56%、37.78% 和 43.11%。](docs/results/success-by-stage.svg?v=3)
 
