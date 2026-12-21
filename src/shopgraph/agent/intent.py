@@ -21,11 +21,61 @@ _BUDGET_PATTERNS = (
 )
 
 _SERVICE_PATTERNS = (
-    ("freeShipping", r"free\s+shipping|free\s+delivery"),
-    ("COD", r"cash\s+on\s+delivery|pay\s+on\s+delivery"),
-    ("official", r"official(?:-store|\s+store)"),
-    ("flashsale", r"flash[-\s]?sale"),
+    ("freeShipping", r"\b(?:free|complimentary)[\s-]+(?:shipping|delivery)\b|包邮|免运费"),
+    ("COD", r"\b(?:cash|pay)[\s-]+on[\s-]+delivery\b|\b(?-i:COD)\b|货到付款"),
+    ("official", r"\b(?:official[\s-]+store|laz[\s-]?mall)\b|官方旗舰店"),
+    ("flashsale", r"\b(?:flash[\s-]?sales?|laz[\s-]?flash)\b|限时闪购"),
 )
+_NEGATED = re.compile(
+    r"(?:\b(?:not|no|without|avoid|exclude|excluding|no need for|do not need)"
+    r"(?:\s+(?:an?|the|any|require|need|want|from|on|with))*\s+|(?:不需要|无需|不要|不要求)\s*)$",
+    re.IGNORECASE,
+)
+_OPTIONAL = re.compile(
+    r"^\s*(?:(?:is|are)\s+)?(?:not (?:required|needed|necessary)|optional)\b|^\s*(?:非必需|可选)",
+    re.IGNORECASE,
+)
+
+
+def _required_services(query: str) -> list[str]:
+    services = []
+    for service, pattern in _SERVICE_PATTERNS:
+        for match in re.finditer(pattern, query, re.IGNORECASE):
+            if _NEGATED.search(query[: match.start()]) or _OPTIONAL.match(query[match.end() :]):
+                continue
+            services.append(service)
+            break
+    return services
+
+
+def _basket_size(query: str, task_type: TaskType) -> int:
+    """Count explicit slots only. Pack sizes, decimals and voucher rules are not slots."""
+    if task_type == "product":
+        return 1
+    items = query
+    if task_type == "voucher":
+        items = re.split(r"\b(?:voucher|coupon)\b|优惠券", query, maxsplit=1, flags=re.IGNORECASE)[
+            0
+        ]
+    numbered = re.findall(r"(?:^|[;:\n])\s*\(?([1-9][0-9]?)\)?[.)](?!\d)", items)
+    if 1 < len(numbered) <= 20 and list(map(int, numbered)) == list(range(1, len(numbered) + 1)):
+        return len(numbered)
+    count = re.search(
+        r"\b(two|three|four|[1-9][0-9]?)\s+(?:different\s+)?(?:items|products)\b"
+        r"|([两二三四]|[1-9][0-9]?)\s*(?:件|种)商品",
+        items,
+        re.IGNORECASE,
+    )
+    if count:
+        value = (count[1] or count[2]).lower()
+        n = (
+            int(value)
+            if value.isdigit()
+            else {"two": 2, "three": 3, "four": 4, "两": 2, "二": 2, "三": 3, "四": 4}[value]
+        )
+        if n <= 20:
+            return n
+    return 1
 
 
 class IntentExtractionTimeout(TimeoutError):
@@ -60,8 +110,8 @@ def requested_count_hint(row: dict) -> int | None:
 def infer_intent(query: str, task_type: TaskType) -> IntentSpec:
     """Safe fallback when structured model output is unavailable.
 
-    It deliberately extracts only objective numeric constraints. Product semantics remain in
-    ``requirements`` for the model to reason over.
+    It extracts explicit counts, budgets, coupon terms and single-product services.
+    Other product semantics remain in ``requirements`` for the model to reason over.
     """
 
     budget = None
@@ -74,23 +124,10 @@ def infer_intent(query: str, task_type: TaskType) -> IntentSpec:
             budget = float(match.group(1))
             break
 
-    requested_count = 1
-    # Coupon terms often form their own numbered list, unrelated to basket size.
-    items = query
-    if task_type == "voucher":
-        items = re.split(r"\b(?:voucher|coupon)\b|优惠券", query, maxsplit=1, flags=re.IGNORECASE)[
-            0
-        ]
-    numbered = re.findall(r"(?:^|[;:\n])\s*\(?([1-9][0-9]?)\)?[.)]", items)
-    if numbered:
-        requested_count = max(int(value) for value in numbered)
-
+    requested_count = _basket_size(query, task_type)
     same_shop = task_type == "shop" or "same shop" in query.lower() or "同一店" in query
-    required_services = [
-        service
-        for service, pattern in _SERVICE_PATTERNS
-        if task_type == "product" and re.search(pattern, query, re.IGNORECASE)
-    ]
+    # A service mentioned for one item must not be required for an entire basket.
+    required_services = _required_services(query) if task_type == "product" else []
     voucher = None
     if task_type == "voucher":
         threshold_match = re.search(

@@ -103,3 +103,33 @@ def test_count_hint_accepts_explicit_quantity_or_benchmark_slots_only():
     for invalid in [True, 0, -1, 21, "two"]:
         with pytest.raises(ValueError, match="requested_count"):
             requested_count_hint({"requested_count": invalid})
+
+
+def test_catalog_service_aliases_and_scope():
+    q = "LazMall with complimentary shipping, COD and LAZ-FLASH sale"
+    assert infer_intent(q, "product").required_services == [
+        "freeShipping",
+        "COD",
+        "official",
+        "flashsale",
+    ]
+    for kind in ("shop", "voucher"):
+        assert not infer_intent(q, kind).required_services
+    assert infer_intent("LazFlash deals with free delivery", "product").required_services == [
+        "freeShipping",
+        "flashsale",
+    ]
+    assert not infer_intent(
+        "cod fish without LazFlash, LazMall is optional", "product"
+    ).required_services
+    assert not infer_intent("LazMallory, no free shipping", "product").required_services
+    assert infer_intent("无需包邮，支持货到付款", "product").required_services == ["COD"]
+
+
+def test_count_is_a_request_for_slots_not_sizes_or_coupon_rules():
+    assert infer_intent("Size: 28.5 cm; 2.5 mm", "product").requested_count == 1
+    assert infer_intent("Size: 28.5 cm; 2.5 mm", "shop").requested_count == 1
+    assert infer_intent("Find two different products in a shop", "shop").requested_count == 2
+    assert infer_intent("同一店里挑三件商品", "shop").requested_count == 3
+    assert infer_intent("Items: 1. pen; 2. bag; 3. hat", "shop").requested_count == 3
+    assert infer_intent("Shoes: 28. Model X", "voucher").requested_count == 1
